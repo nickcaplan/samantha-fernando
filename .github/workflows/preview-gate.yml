@@ -1,0 +1,31 @@
+name: Preview gate
+
+# Fails a pull request that carries a preview label or a preview link unless the
+# `preview-asked-by-nick` label is also present. Add that label only when Nick has
+# asked for a preview. Trusted base code only: never check out pull-request code.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, labeled, unlabeled, edited, synchronize]
+permissions:
+  pull-requests: read
+jobs:
+  preview-gate:
+    name: Preview gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: context.payload.pull_request.number});
+            const labels = pr.labels.map(x => x.name);
+            const previewLabels = ['preview', 'netlify', 'cloudflare', 'render-preview'].filter(x => labels.includes(x));
+            const link = /https?:\/\/[^\s)>\]]*\.(?:pages\.dev|netlify\.app|onrender\.com)\b/i.test(pr.body || '');
+            if (!previewLabels.length && !link) {
+              core.info('No preview label or preview link.');
+            } else if (labels.includes('preview-asked-by-nick')) {
+              core.info('Preview present and marked as asked for by Nick.');
+            } else {
+              core.setFailed(`Preview not asked for: ${previewLabels.length ? 'label ' + previewLabels.join(', ') : 'preview link in the description'}. Remove it, or add preview-asked-by-nick only if Nick asked for a preview.`);
+            }
