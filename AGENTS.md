@@ -91,6 +91,7 @@ Use this review prompt, applying the repository-specific focus below:
 9. Clean results: "no changes needed" is a valid outcome. When the change is fully correct, say so plainly and stop; never invent findings or pad advisories to justify the review.
 10. Severity rubric: assign severity from demonstrated impact - reachability, preconditions and blast radius - separately from confidence in the evidence. State both when they diverge (for example "low severity, high confidence" or "high severity, low confidence - verify before acting").
 11. Unexpected wrapping: for UI changes, check wraps, orphans and mid-word breaks at 320, 390 and 768 widths and at 200% text, in light and dark. An intended wrap is a note, not a finding.
+12. Spacing: measure the vertical gap above and below every bordered, carded or boxed block against its sibling blocks at 320, 390 and 1440 px and at 200% text. A gap of 0 or one that differs from siblings is a finding. Do not judge spacing by eye from one screenshot.
 
 ### Review report
 
