@@ -66,6 +66,7 @@ Use this review prompt, applying the repository-specific focus below:
 
 ### Review checklist
 
+- Reviews cite the "Slopstrap 1 to 17" visual-consistency checklist; the canonical copy lives at `qa/slopstrap.md` in the `foa-website` repository. Apply the curre
 - Trace normal, empty, loading, error and repeated-action paths. Check state persistence and unintended effects on shared components and neighbouring pages.
 - Check input handling, injection risks, secrets, access controls, personal data and dependency or workflow changes where affected. Never expose credentials in findings or test artifacts.
 - For UI changes, exercise keyboard access, focus order and restoration, semantics, contrast, reduced motion and enlarged text. Inspect actual rendered phone, tablet and desktop layouts in supported themes. Use Android/Pixel 8 as the phone reference where practical; distinguish emulation from a real device. Check the complete affected page and journey, not just isolated components or screenshots.
