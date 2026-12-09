@@ -77,6 +77,7 @@ Use this review prompt, applying the repository-specific focus below:
 - For loading, assets, animation or runtime changes, compare like-for-like before/after performance on phone and desktop, including cold and warm loads where relevant. Report missing baselines as unmeasured, not zero impact.
 - Inspect related open PRs for overlapping code, conflicting copy or behaviour and required merge order. Flag unrelated changes rather than silently widening the scope.
 - For visible changes, check that the PR description contains current before-and-after phone and desktop screenshots of the actual revision, replacing stale evidence. Previews are opt in: do not start a hosted preview without a request. If one was requested, verify the served revision and include its observed deep link in the PR description. Documentation-only changes should say why visual evidence is not applicable.
+- No preview label or preview link unless Nick asks for one. The `Preview gate` check fails a PR that carries a `preview`, `netlify`, `cloudflare` or `render-preview` label, or a preview link in its description, unless the `preview-asked-by-nick` label is also on it. Add that label only on Nick's word. Never treat a preview as a default step for every PR.
 
 ### Additional review checks
 
