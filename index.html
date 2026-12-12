@@ -316,6 +316,11 @@
         @container (max-width: 30rem) {
             .works-filter-toolbar { grid-template-columns: minmax(0, 1fr); }
         }
+        /* Enlarged text only (class set by script): equal-width tabs that still fit on one row. */
+        html.enlarged-text .works-media-view-filters { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); width: max-content; max-width: 100%; }
+        @container (max-width: 16rem) {
+            html.enlarged-text .works-media-view-filters { grid-template-columns: minmax(0, 1fr); width: auto; }
+        }
         .works-catalogue { display: grid; gap: 1rem; }
         .instrumentation-menu { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 20; width: 100%; min-width: 15rem; padding: 0.35rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0.75rem; background: #1a1a1a; box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.32); }
         .instrumentation-menu.hidden { display: none; }
@@ -1969,6 +1974,7 @@
         // Keep the search hint whole at any text size: use the short hint when the full one does not fit.
         const worksSearchHint = { full: 'Search title or instrumentation', short: 'Search works' };
         function fitWorksSearchHint() {
+            document.documentElement.classList.toggle('enlarged-text', parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24);
             const input = document.getElementById('worksSearchInput');
             if (!input || !input.clientWidth) return;
             const style = getComputedStyle(input);

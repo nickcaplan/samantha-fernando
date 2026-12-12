@@ -14,7 +14,7 @@ for(const width of [320,390,768,1440]) for(const theme of ['light','dark']) {
    const rows=[...new Set(boxes.map(b=>b.top))].length;
    // Either one row or one tab per row. Never a 2+1 split.
    expect([1,3]).toContain(rows);
-   if(rows===3) expect(new Set(boxes.map(b=>b.w)).size).toBe(1);
+   if(scale===2) expect(new Set(boxes.map(b=>b.w)).size).toBe(1);
    const hint=await page.locator('#worksSearchInput').evaluate(i=>{
     const s=getComputedStyle(i),c=document.createElement('canvas').getContext('2d');
     c.font=`${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
