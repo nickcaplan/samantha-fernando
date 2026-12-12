@@ -10,7 +10,7 @@ async function state(page){
   let need;
   if(shortShown){const ss=getComputedStyle(short);c.font=`${ss.fontStyle} ${ss.fontWeight} ${ss.fontSize} ${ss.fontFamily}`;need=c.measureText(short.textContent).width;}
   else{c.font=`${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;need=c.measureText(i.placeholder).width;}
-  return {tops:tabs.map(r=>r.top),widths:tabs.map(r=>r.width),shortShown,nativeHidden:getComputedStyle(i,'::placeholder').color==='rgba(0, 0, 0, 0)',need,room,
+  return {tops:tabs.map(r=>r.top),widths:tabs.map(r=>r.width),shortShown,nativeHidden:(()=>{const pc=getComputedStyle(i,'::placeholder');return pc.color==='rgba(0, 0, 0, 0)'||parseFloat(pc.opacity)===0})(),placeholderShown:i.matches(':placeholder-shown'),need,room,
    overflow:document.documentElement.scrollWidth>innerWidth};
  });
 }
@@ -31,6 +31,8 @@ for(const width of [320,390,768,1440]) for(const theme of ['light','dark']) {
    expect(Math.max(...s.widths)-Math.min(...s.widths),`tab width spread at ${scale}x`).toBeLessThan(0.5);
    expect(s.need,`hint fits at ${scale}x`).toBeLessThanOrEqual(s.room);
    expect(s.overflow).toBe(false);
+   // Exactly one visible hint: short label XOR native placeholder, never both.
+   expect(s.shortShown,`short label and hidden native hint agree at ${scale}x`).toBe(s.nativeHidden);
    await expect(page.locator('#worksSearchInput')).toHaveAccessibleName('Search works by title or instrumentation');
    if(scale===1){
     expect(s.shortShown).toBe(false);
@@ -39,6 +41,14 @@ for(const width of [320,390,768,1440]) for(const theme of ['light','dark']) {
     if(width>=390) expect(rows).toBe(1);
    }
    seen[scale]=s;
+  }
+  // Typed text: no hint of either kind at any size, and it stays clear of both.
+  for(const scale of [2,1]) {
+   await page.evaluate(scale=>document.documentElement.style.fontSize=16*scale+'px',scale);
+   await page.locator('#worksSearchInput').fill('Wintering');
+   const typed=await page.evaluate(()=>{const i=document.getElementById('worksSearchInput');return {shortDisplay:getComputedStyle(document.querySelector('.works-search-hint-short')).display,shown:i.matches(':placeholder-shown')}});
+   expect(typed).toEqual({shortDisplay:'none',shown:false});
+   await page.locator('#worksSearchInput').fill('');
   }
   // Same-session round trip: the 1x state after enlarging matches the first 1x state.
   if(width<768) expect((await state(page)).shortShown).toBe(false);

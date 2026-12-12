@@ -321,7 +321,7 @@
         /* Short search hint when the full one cannot fit (rem-based, so it follows the text size live). */
         .works-search-hint-short { display: none; }
         @container (max-width: 15rem) {
-            #worksSearchInput::placeholder { color: transparent; }
+            #worksSearchInput::placeholder, .light-mode #worksSearchInput::placeholder { color: transparent !important; opacity: 0; }
             #worksSearchInput:placeholder-shown + .works-search-hint-short { display: block; }
         }
         .works-search-hint-short { position: absolute; left: 2.25rem; right: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none; white-space: nowrap; overflow: hidden; font-size: 0.75rem; line-height: 1rem; color: #737373; }
