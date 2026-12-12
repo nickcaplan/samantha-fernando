@@ -310,17 +310,22 @@
         .works-filter-divider { height: 1px; background: rgba(139, 129, 117, 0.35); }
         .works-filter-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); gap: 0.75rem; }
         /* Enlarged text: rem-based container widths shrink as the root text grows. */
-        @container (max-width: 16rem) {
-            .works-media-view-filters { display: grid; grid-template-columns: minmax(0, 1fr); }
-        }
         @container (max-width: 30rem) {
             .works-filter-toolbar { grid-template-columns: minmax(0, 1fr); }
         }
-        /* Enlarged text only (class set by script): equal-width tabs that still fit on one row. */
-        html.enlarged-text .works-media-view-filters { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); width: max-content; max-width: 100%; }
+        /* Equal-width view tabs at every text size (tabs size to the widest label). */
+        .works-media-view-filters { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); width: max-content; max-width: 100%; }
         @container (max-width: 16rem) {
-            html.enlarged-text .works-media-view-filters { grid-template-columns: minmax(0, 1fr); width: auto; }
+            .works-media-view-filters { grid-template-columns: minmax(0, 1fr); width: auto; }
         }
+        /* Short search hint when the full one cannot fit (rem-based, so it follows the text size live). */
+        .works-search-hint-short { display: none; }
+        @container (max-width: 15rem) {
+            #worksSearchInput::placeholder { color: transparent; }
+            #worksSearchInput:placeholder-shown + .works-search-hint-short { display: block; }
+        }
+        .works-search-hint-short { position: absolute; left: 2.25rem; right: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none; white-space: nowrap; overflow: hidden; font-size: 0.75rem; line-height: 1rem; color: #737373; }
+        .light-mode .works-search-hint-short { color: #6d7570; }
         .works-catalogue { display: grid; gap: 1rem; }
         .instrumentation-menu { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 20; width: 100%; min-width: 15rem; padding: 0.35rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0.75rem; background: #1a1a1a; box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.32); }
         .instrumentation-menu.hidden { display: none; }
@@ -897,6 +902,7 @@
             #soundLabel { display: none; }
             .works-filter-toolbar { grid-template-columns: 1fr; gap: 0.55rem; }
             #tab-works #worksSearchInput { padding-top: 0.65rem; padding-bottom: 0.65rem; font-size: 0.8rem; }
+            #tab-works .works-search-hint-short { font-size: 0.8rem; }
         }
 
         /* Keep sibling display headings consistent and whole with enlarged phone text. */
@@ -1340,6 +1346,7 @@
                         <div class="relative">
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 text-xs" aria-hidden="true"></i>
                             <input type="text" id="worksSearchInput" oninput="filterWorks()" placeholder="Search title or instrumentation" aria-label="Search works by title or instrumentation" class="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-9 pr-4 py-2.5 text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-amber-600 transition-colors">
+                            <span class="works-search-hint-short" aria-hidden="true">Search works</span>
                         </div>
                         <div id="instrumentationControl" class="relative">
                             <button type="button" id="worksInstrumentationToggle" onclick="toggleInstrumentationMenu()" aria-expanded="false" aria-controls="worksInstrumentationMenu" class="instrumentation-trigger w-full flex items-center justify-between bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-neutral-200 focus:outline-none focus:border-amber-600">
@@ -1970,22 +1977,6 @@
             else if (media.provider === 'spotify') playSpotifyTrack(media.id);
             else playTrack(media.title, media.detail, media.id);
         });
-
-        // Keep the search hint whole at any text size: use the short hint when the full one does not fit.
-        const worksSearchHint = { full: 'Search title or instrumentation', short: 'Search works' };
-        function fitWorksSearchHint() {
-            document.documentElement.classList.toggle('enlarged-text', parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24);
-            const input = document.getElementById('worksSearchInput');
-            if (!input || !input.clientWidth) return;
-            const style = getComputedStyle(input);
-            const ctx = document.createElement('canvas').getContext('2d');
-            ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-            const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-            input.placeholder = ctx.measureText(worksSearchHint.full).width <= room ? worksSearchHint.full : worksSearchHint.short;
-        }
-        window.addEventListener('load', fitWorksSearchHint);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWorksSearchHint);
-        if ('ResizeObserver' in window) new ResizeObserver(fitWorksSearchHint).observe(document.documentElement);
 
         // The complete catalogue and media-only views share one renderer and search field.
         function renderWorks() {
