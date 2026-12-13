@@ -834,6 +834,39 @@ test('SoundCloud queued playback responds to pause and finish events', async ({ 
   await expect(page.locator('#soundbar')).toBeHidden();
 });
 
+test('header Listen button keeps its geometry across playback states', async ({ page }) => {
+  await mockPlaybackProviders(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/listen/');
+  await rejectAnalyticsCookies(page);
+
+  const button = page.locator('#ambientSoundBtn');
+  const bounds = async () => button.evaluate(element => {
+    const { width, left, right } = element.getBoundingClientRect();
+    return { width, left, right };
+  });
+  const idle = await bounds();
+
+  await page.evaluate(() => window.onSpotifyIframeApiReady(window.__spotifyIFrameApi));
+  await page.locator('#worksContainer [data-spotify-track="2wNL47uCuwDpbOqCIpbSTS"]').click();
+  await expect.poll(() => page.evaluate(() => Boolean(window.__spotifyHandlers?.playback_update))).toBe(true);
+  await page.evaluate(() => window.__spotifyHandlers.playback_update({
+    data: { isPaused: false, isBuffering: false, position: 0, duration: 30_000 },
+  }));
+  await expect(button.locator('#soundStatusIcon')).toHaveClass(/fa-pause/);
+  const playing = await bounds();
+
+  await page.locator('#soundbarStopBtn').click();
+  await expect(button.locator('#soundStatusIcon')).toHaveClass(/fa-play/);
+  const stopped = await bounds();
+
+  for (const state of [playing, stopped]) {
+    expect(Math.abs(state.width - idle.width), 'button width should not shift').toBeLessThanOrEqual(0.5);
+    expect(Math.abs(state.left - idle.left), 'button left edge should not shift').toBeLessThanOrEqual(0.5);
+    expect(Math.abs(state.right - idle.right), 'button right edge should not shift').toBeLessThanOrEqual(0.5);
+  }
+});
+
 test('header Listen opens the soundbar for the default track', async ({ page }) => {
   await page.goto('/');
 
