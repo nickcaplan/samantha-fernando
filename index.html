@@ -338,7 +338,7 @@
         .inquiry-trigger:is(:focus-visible, [aria-expanded="true"]) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
         .inquiry-menu {
             position: absolute; inset: calc(100% + .4rem) 0 auto; z-index: 20;
-            max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain;
+            max-height: min(55dvh, var(--inquiry-menu-room, 55dvh)); overflow-y: auto; overscroll-behavior: contain;
             padding: .25rem; border: 1px solid var(--color-border); border-radius: .75rem;
             background: var(--color-surface); color: var(--color-text);
             box-shadow: 0 .75rem 1.5rem rgb(0 0 0 / .2);
@@ -3280,6 +3280,19 @@
             }
         }
 
+        const inquiryViewportBottom = () => window.visualViewport
+            ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+        const inquiryViewportGap = 8;
+        function fitInquiryMenu() {
+            const list = document.getElementById('contactInquiryOptions');
+            if (!list || list.hidden) return;
+            const available = inquiryViewportBottom() - list.getBoundingClientRect().top - inquiryViewportGap;
+            list.style.setProperty('--inquiry-menu-room', `${Math.max(0, Math.floor(available))}px`);
+        }
+        window.addEventListener('scroll', fitInquiryMenu, { passive: true });
+        window.addEventListener('resize', fitInquiryMenu);
+        window.visualViewport?.addEventListener('resize', fitInquiryMenu);
+
         // Enhance only the visible control. The named select still owns the form value
         // and remains usable if the shared script has not loaded or JavaScript is off.
         function initialiseInquiryDropdown() {
@@ -3319,6 +3332,7 @@
             }
             function close() {
                 list.hidden = true;
+                list.style.removeProperty('--inquiry-menu-room');
                 trigger.setAttribute('aria-expanded', 'false');
                 trigger.removeAttribute('aria-activedescendant');
                 options[active]?.classList.remove('is-active');
@@ -3331,19 +3345,25 @@
                 const option = options[active];
                 option.classList.add('is-active');
                 trigger.setAttribute('aria-activedescendant', option.id);
-                option.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                const row = option.getBoundingClientRect();
+                const menuTop = list.getBoundingClientRect().top + list.clientTop;
+                const menuBottom = menuTop + list.clientHeight;
+                if (row.top < menuTop) list.scrollTop += row.top - menuTop;
+                else if (row.bottom > menuBottom) list.scrollTop += row.bottom - menuBottom;
             }
             function open(index = select.selectedIndex) {
                 list.hidden = false;
                 trigger.setAttribute('aria-expanded', 'true');
                 trigger.focus({ preventScroll: true });
-                activate(index);
-                // Bring the open list into view without scrolling the trigger under the sticky header.
-                const roomAbove = trigger.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom;
-                const belowViewport = list.getBoundingClientRect().bottom - window.innerHeight;
+                // Make room below the trigger, then size the scrollport to the
+                // space actually on screen so touch scrolling reveals every row.
+                const roomAbove = trigger.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom - inquiryViewportGap;
+                const belowViewport = list.getBoundingClientRect().bottom - inquiryViewportBottom() + inquiryViewportGap;
                 if (belowViewport > 0 && roomAbove > 0) {
                     window.scrollBy({ top: Math.min(roomAbove, belowViewport), behavior: 'instant' });
                 }
+                fitInquiryMenu();
+                activate(index);
             }
             function choose(index) {
                 if (select.selectedIndex !== index) {

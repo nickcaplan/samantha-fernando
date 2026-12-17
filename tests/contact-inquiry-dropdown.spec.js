@@ -132,3 +132,50 @@ test.describe('unavailable JavaScript', () => {
     expect(await form.evaluate(form => new FormData(form).getAll('inquiry_type'))).toEqual(['general']);
   });
 });
+
+for (const height of [480, 540]) {
+  test(`can touch-scroll to the full last option at 320x${height} and 200% text @mobile`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height });
+    const trigger = await openContact(page, 'dark');
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await trigger.evaluate(button => {
+      const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+      window.scrollBy({ top: button.getBoundingClientRect().top - headerBottom - 24, behavior: 'instant' });
+    });
+    await trigger.tap();
+    const menu = page.getByRole('listbox', { name: inquiryName });
+    const last = menu.getByRole('option', { name: general });
+    await expect(menu).toBeVisible();
+    const cdp = await context.newCDPSession(page);
+    const swipeMenu = async () => {
+      const { x, start, end } = await menu.evaluate(list => {
+        const bounds = list.getBoundingClientRect();
+        return {
+          x: bounds.left + bounds.width / 2,
+          start: Math.min(bounds.bottom, window.innerHeight) - 12,
+          end: bounds.top + 12,
+        };
+      });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: start }] });
+      for (let step = 1; step <= 8; step++) {
+        const y = start + (end - start) * step / 8;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    for (let swipe = 0; swipe < 3; swipe++) await swipeMenu();
+    await expect.poll(() => last.evaluate(option => {
+      const row = option.getBoundingClientRect();
+      const menu = option.parentElement.getBoundingClientRect();
+      const visibleTop = Math.max(menu.top, document.querySelector('header').getBoundingClientRect().bottom);
+      const visibleBottom = Math.min(menu.bottom, window.innerHeight);
+      const hit = document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2);
+      return row.top >= visibleTop - 1 && row.bottom <= visibleBottom + 1 && option.contains(hit);
+    }), { timeout: 2500 }).toBe(true);
+    // The full row is already onscreen; tapping must not depend on auto-scroll.
+    const bounds = await last.boundingBox();
+    await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await expect(menu).toBeHidden();
+    await expect(trigger).toHaveText(general);
+  });
+}
