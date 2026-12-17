@@ -324,6 +324,42 @@
         .light-mode .instrumentation-option:hover { background: #f0e7d6; color: #6e3500; }
         .light-mode .instrumentation-option[aria-selected="true"] { color: #fff; background: #a95700; }
         .light-mode .works-filter-divider { background: rgba(24, 33, 31, 0.2); }
+
+        .inquiry-trigger {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: min(.75rem, 2vw); min-height: 44px; text-align: start;
+        }
+        .inquiry-trigger::after {
+            content: ''; flex: none; width: .5rem; height: .5rem;
+            border: solid currentColor; border-width: 0 2px 2px 0;
+            transform: translateY(-25%) rotate(45deg);
+        }
+        .inquiry-trigger[aria-expanded="true"]::after { transform: translateY(25%) rotate(225deg); }
+        .inquiry-trigger:is(:focus-visible, [aria-expanded="true"]) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+        .inquiry-menu {
+            position: absolute; inset: calc(100% + .4rem) 0 auto; z-index: 20;
+            max-height: min(55dvh, var(--inquiry-menu-room, 55dvh)); overflow-y: auto; overscroll-behavior: contain;
+            padding: .25rem; border: 1px solid var(--color-border); border-radius: .75rem;
+            background: var(--color-surface); color: var(--color-text);
+            box-shadow: 0 .75rem 1.5rem rgb(0 0 0 / .2);
+        }
+        .inquiry-option {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+            gap: min(.5rem, 2vw); min-height: 44px; padding: min(.5rem, 2vw) min(.75rem, 3vw);
+            border-radius: .5rem; cursor: pointer;
+        }
+        .inquiry-option[aria-selected="true"] { background: var(--color-page); font-weight: 600; }
+        .inquiry-option[aria-selected="true"]::after {
+            content: ''; width: .4rem; height: .65rem; color: var(--color-focus);
+            border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+        }
+        .inquiry-option:hover { background: var(--color-page); }
+        .inquiry-option.is-active { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+        @media (max-width: 480px) {
+            /* Keep words intact when rem-based spacing doubles with enlarged text. */
+            #tab-contact .glass-panel { padding-inline: min(1.5rem, 6vw); }
+            .inquiry-trigger { padding-inline: min(1rem, 4vw); }
+        }
         @media (min-width: 768px) {
             /* Keep catalogue cards compact on desktop while mobile remains linear. */
             .works-catalogue {
@@ -1499,8 +1535,8 @@
                             </div>
                         </div>
 
-                        <div>
-                            <label for="contactInquiryType" class="block text-xs font-mono text-neutral-400 uppercase mb-2">Inquiry Type</label>
+                        <div id="contactInquiryControl" class="relative">
+                            <label id="contactInquiryLabel" for="contactInquiryType" class="block text-xs font-mono text-neutral-400 uppercase mb-2">Inquiry Type</label>
                             <select id="contactInquiryType" name="inquiry_type" class="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 text-xs text-neutral-200 focus:outline-none focus:border-amber-600 transition-colors">
                                 <option value="score">Score Hire / Purchase Request</option>
                                 <option value="commission">Composition Commission</option>
@@ -1859,6 +1895,7 @@
             const availabilityNotice = document.getElementById('audioAvailabilityMessage');
             if (availabilityNotice) document.body.appendChild(availabilityNotice);
             initialisePerformanceMotion();
+            initialiseInquiryDropdown();
             if (document.getElementById('worksContainer')) {
                 // Retired view fragments land on their catalogue pages.
                 if (window.location.pathname === '/works/' && ['#listen', '#watch'].includes(window.location.hash)) {
@@ -3242,6 +3279,159 @@
                 msgBox.focus();
             }
         }
+
+        const inquiryViewportBottom = () => window.visualViewport
+            ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+        const inquiryViewportGap = 8;
+        function fitInquiryMenu() {
+            const list = document.getElementById('contactInquiryOptions');
+            if (!list || list.hidden) return;
+            const available = inquiryViewportBottom() - list.getBoundingClientRect().top - inquiryViewportGap;
+            list.style.setProperty('--inquiry-menu-room', `${Math.max(0, Math.floor(available))}px`);
+        }
+        window.addEventListener('scroll', fitInquiryMenu, { passive: true });
+        window.addEventListener('resize', fitInquiryMenu);
+        window.visualViewport?.addEventListener('resize', fitInquiryMenu);
+
+        // Enhance only the visible control. The named select still owns the form value
+        // and remains usable if the shared script has not loaded or JavaScript is off.
+        function initialiseInquiryDropdown() {
+            const select = document.getElementById('contactInquiryType');
+            if (!select || select.hidden) return;
+            const label = document.getElementById('contactInquiryLabel');
+            const trigger = document.createElement('button');
+            trigger.id = 'contactInquiryToggle';
+            trigger.type = 'button';
+            trigger.className = `${select.className} inquiry-trigger`;
+            trigger.setAttribute('role', 'combobox');
+            trigger.setAttribute('aria-labelledby', label.id);
+            trigger.setAttribute('aria-expanded', 'false');
+
+            const list = document.createElement('ul');
+            list.id = 'contactInquiryOptions';
+            list.className = 'inquiry-menu text-xs';
+            list.hidden = true;
+            list.setAttribute('role', 'listbox');
+            list.setAttribute('aria-labelledby', label.id);
+            trigger.setAttribute('aria-controls', list.id);
+            const options = Array.from(select.options, (option, index) => {
+                const item = document.createElement('li');
+                item.id = `${list.id}-${index}`;
+                item.className = 'inquiry-option';
+                item.setAttribute('role', 'option');
+                item.textContent = option.textContent;
+                list.append(item);
+                return item;
+            });
+            let active = -1;
+            let search = '';
+            let lastKeyAt = 0;
+            function sync() {
+                trigger.textContent = select.selectedOptions[0]?.textContent ?? '';
+                options.forEach((option, index) => option.setAttribute('aria-selected', String(index === select.selectedIndex)));
+            }
+            function close() {
+                list.hidden = true;
+                list.style.removeProperty('--inquiry-menu-room');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.removeAttribute('aria-activedescendant');
+                options[active]?.classList.remove('is-active');
+                active = -1;
+                search = '';
+            }
+            function activate(index) {
+                options[active]?.classList.remove('is-active');
+                active = Math.max(0, Math.min(index, options.length - 1));
+                const option = options[active];
+                option.classList.add('is-active');
+                trigger.setAttribute('aria-activedescendant', option.id);
+                const row = option.getBoundingClientRect();
+                const menuTop = list.getBoundingClientRect().top + list.clientTop;
+                const menuBottom = menuTop + list.clientHeight;
+                if (row.top < menuTop) list.scrollTop += row.top - menuTop;
+                else if (row.bottom > menuBottom) list.scrollTop += row.bottom - menuBottom;
+            }
+            function open(index = select.selectedIndex) {
+                list.hidden = false;
+                trigger.setAttribute('aria-expanded', 'true');
+                trigger.focus({ preventScroll: true });
+                // Make room below the trigger, then size the scrollport to the
+                // space actually on screen so touch scrolling reveals every row.
+                const roomAbove = trigger.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom - inquiryViewportGap;
+                const belowViewport = list.getBoundingClientRect().bottom - inquiryViewportBottom() + inquiryViewportGap;
+                if (belowViewport > 0 && roomAbove > 0) {
+                    window.scrollBy({ top: Math.min(roomAbove, belowViewport), behavior: 'instant' });
+                }
+                fitInquiryMenu();
+                activate(index);
+            }
+            function choose(index) {
+                if (select.selectedIndex !== index) {
+                    select.selectedIndex = index;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                close();
+            }
+            trigger.addEventListener('click', () => list.hidden ? open() : close());
+            trigger.addEventListener('focusout', event => {
+                if (event.relatedTarget) close();
+            });
+            list.addEventListener('mousedown', event => event.preventDefault());
+            list.addEventListener('click', event => {
+                const index = options.indexOf(event.target.closest('[role="option"]'));
+                if (index !== -1) choose(index);
+            });
+            trigger.addEventListener('keydown', event => {
+                const { key } = event;
+                if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+                if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
+                    event.preventDefault();
+                    const index = key === 'Home' ? 0 : key === 'End' ? options.length - 1
+                        : list.hidden ? select.selectedIndex : active + (key === 'ArrowDown' ? 1 : -1);
+                    if (list.hidden) open(index);
+                    else activate(index);
+                } else if (key === 'Escape' && !list.hidden) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    close();
+                } else if ((key === 'Enter' || key === ' ') && !list.hidden) {
+                    event.preventDefault();
+                    choose(active);
+                } else if (key === 'Tab' && !list.hidden) {
+                    choose(active);
+                } else if (key.length === 1 && key.trim()) {
+                    event.preventDefault();
+                    if (list.hidden) open();
+                    search = (event.timeStamp - lastKeyAt < 500 ? search : '') + key.toLowerCase();
+                    lastKeyAt = event.timeStamp;
+                    const prefix = [...search].every(character => character === search[0]) ? search[0] : search;
+                    for (let offset = 1; offset <= options.length; offset++) {
+                        const index = (active + offset) % options.length;
+                        if (options[index].textContent.toLowerCase().startsWith(prefix)) {
+                            activate(index);
+                            break;
+                        }
+                    }
+                }
+            });
+            trigger.addEventListener('inquiry-dismiss', close);
+            select.addEventListener('change', sync);
+            select.form.addEventListener('reset', () => queueMicrotask(() => { close(); sync(); }));
+            sync();
+            select.after(trigger, list);
+            label.htmlFor = trigger.id;
+            if (document.activeElement === select) trigger.focus({ preventScroll: true });
+            select.hidden = true;
+        }
+
+        // The main content is replaced during enhanced navigation. Delegate
+        // outside dismissal once rather than retaining listeners for old forms.
+        document.addEventListener('pointerdown', event => {
+            const toggle = document.getElementById('contactInquiryToggle');
+            if (toggle?.getAttribute('aria-expanded') === 'true' && !toggle.parentElement.contains(event.target)) {
+                toggle.dispatchEvent(new Event('inquiry-dismiss'));
+            }
+        });
 
         async function handleContactSubmit(e) {
             e.preventDefault();
