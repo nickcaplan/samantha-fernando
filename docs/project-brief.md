@@ -54,6 +54,7 @@ Record only decisions that constrain future work. Implementation history and com
 - Use a shared media-action width on desktop; stack multiple actions there and use equal-width paired actions on mobile, wrapping when more than two actions are present. Left-align single mobile media actions.
 - Use a neutral treatment for availability and missing-metadata notices unless an actual error occurred.
 - Use role-based colour tokens and a shared visible focus treatment for interactive controls. Preserve the current amber focus colour in dark mode and the darker amber focus colour in light mode.
+- Style dropdown triggers and open menus to match the site in both themes. Preserve keyboard access and keep a working native form control if the enhancement cannot run.
 
 ### Responsive And Performance
 
