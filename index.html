@@ -333,6 +333,15 @@
         @container (max-width: 16rem) {
             .works-media-view-filters { grid-template-columns: minmax(0, 1fr); width: auto; }
         }
+        /* Match the existing secondary text contrast on mobile Listen, including
+           the short search hint. Use the same phone cutoff as the track rows. */
+        @media (max-width: 720px) {
+            :where(#tab-works:has(#works-view-listen[aria-pressed="true"])) #worksSearchInput::placeholder,
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-search-hint-short { color: #a3a3a3; }
+            .light-mode :where(#tab-works:has(#works-view-listen[aria-pressed="true"])) #worksSearchInput::placeholder { color: #5d655f !important; }
+            .light-mode #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-search-hint-short { color: #5d655f; }
+            body:not(.light-mode) .listen-recording span.text-neutral-500 { color: #a3a3a3; }
+        }
         /* Short search hint when the full one cannot fit (rem-based, so it follows the text size live). */
         .works-search-hint-short { display: none; }
         @container (max-width: 15rem) {
@@ -1030,6 +1039,60 @@
             .works-catalogue > .glass-panel { padding-inline: min(1.25rem, 5vw); }
             .works-catalogue > article.glass-panel,
             #tab-writing section article.glass-panel { padding-inline: min(1rem, 5vw); }
+        }
+        /* Keep phone rows clear of the 768px tablet layout: WebKit can count
+           the scrollbar against the media-query width. Works and Watch keep cards. */
+        @media (max-width: 720px) {
+            main:has(#works-view-listen[aria-pressed="true"]) { padding-block-start: 1rem; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) > * + * { margin-top: .5rem !important; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) #worksHeading { line-height: 1.25; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-groups,
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-group,
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-toolbar { gap: .375rem; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-divider { margin-inline: 0; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) :is(#worksSearchInput, #worksInstrumentationToggle, .instrumentation-option) { min-block-size: 44px; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) .instrumentation-menu {
+                min-inline-size: 0;
+                max-block-size: min(50dvh, 22rem);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+            #worksContainer:has(> .listen-recording) { gap: 0; }
+            #worksContainer > .listen-recording {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: .5rem;
+                padding: .5rem 0;
+                border: 0;
+                border-block-end: 1px solid var(--color-border);
+                border-radius: 0;
+                background: transparent;
+                backdrop-filter: none;
+            }
+            .listen-recording > :first-child { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+            .listen-recording > :first-child > * { margin: 0; }
+            .listen-recording h3 { order: -1; line-height: 1.25; }
+            .listen-recording > :first-child > div { gap: .125rem .5rem; }
+            .listen-recording .rounded-full { font-size: .625rem; }
+            .listen-recording .media-catalog-actions { padding-block-start: 0; }
+            .listen-recording .work-media-action {
+                min-block-size: 44px;
+                inline-size: 5.25rem;
+                min-inline-size: max-content;
+                padding-inline: .5rem;
+                white-space: nowrap;
+            }
+            /* Reserve the same width for play and pause glyphs. */
+            .listen-recording .work-media-action > i { flex: none; inline-size: 1em; text-align: center; }
+            @container (max-width: 14rem) {
+                #worksContainer > .listen-recording { grid-template-columns: minmax(0, 1fr); }
+            }
+        }
+        @media (max-width: 360px) {
+            /* Leave room for the longer credit when the production font loads. */
+            main:has(#works-view-listen[aria-pressed="true"]) { padding-block-start: .5rem; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) > #worksContainer { margin-top: .25rem !important; }
         }
         @media (max-width: 767px) { .performance-list, .performance-tour-stops { grid-template-columns: 1fr; } .performance-tour { grid-column: auto; } .performance-entry > .performance-link { margin-top: 1rem; padding-top: 0; } }
     </style>

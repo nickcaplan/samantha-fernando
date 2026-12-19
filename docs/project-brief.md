@@ -45,7 +45,7 @@ Record only decisions that constrain future work. Implementation history and com
 ### Media And Interaction
 
 - Keep the light theme as the default and persist an explicit visitor theme selection locally. Every new or changed visual surface, including transient menus, hover, focus, selected and disabled states, must define dark defaults and light-mode overrides.
-- Render compact Works and Listen cards. Render Watch as thumbnail-led YouTube cards that open the in-page modal.
+- Render compact Works and desktop Listen cards. On phones, use title-first Listen rows with a trailing 44px playback action that stacks below the recording details when text is enlarged. Keep the first two recordings and their playback actions above the fold at 320×568 and 390×744 at default text size after cookie dismissal. Render Watch as thumbnail-led YouTube cards that open the in-page modal.
 - Show only the year in Watch metadata. Do not repeat the implied `Film` label.
 - Use `Preview` for Spotify and `Listen` for SoundCloud actions. Show a related-work category and duration when known.
 - Keep audio playback and the soundbar active during in-page navigation. SoundCloud players initialise on playback intent and queue the request until each player is ready. While the analytics choice is unanswered, lift the soundbar above its banner; on short viewports keep the banner scrollable and its consent buttons reachable. Playback-failure notices must not cover the soundbar controls, and the privacy dialog remains above both surfaces.

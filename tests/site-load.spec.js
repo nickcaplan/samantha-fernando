@@ -504,7 +504,7 @@ test('enlarges the mobile Biography portrait and shows the birth year @mobile', 
   expect(birthYearBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 1);
 });
 
-test('aligns Works and Listen CTAs with card content on mobile @mobile', async ({ page }) => {
+test('aligns mobile Works actions to the left and Listen actions to the right @mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/works/');
 
@@ -517,10 +517,19 @@ test('aligns Works and Listen CTAs with card content on mobile @mobile', async (
   await page.locator('#works-view-listen').click();
   await expect(page).toHaveURL(/\/listen\/$/);
   await expect(page.locator('#worksContainer .work-media-action').first()).toBeVisible();
-  const listenAction = page.locator('#worksContainer .work-media-action').first();
-  const listenCard = page.locator('#worksContainer > div').first();
-  const listenContent = listenCard.locator('div').first();
-  expect((await listenAction.boundingBox()).x).toBe((await listenContent.boundingBox()).x);
+  const listenRow = page.locator('#worksContainer > div').first();
+  const listenAction = listenRow.getByRole('button', { name: /Preview/ });
+  await expect(listenAction).toBeVisible();
+  const [row, copy, action] = await Promise.all([
+    listenRow.boundingBox(),
+    listenRow.locator(':scope > :first-child').boundingBox(),
+    listenAction.boundingBox(),
+  ]);
+  // The trailing action shares the row with its details at default text size.
+  expect(action.x).toBeGreaterThanOrEqual(copy.x + copy.width);
+  expect(Math.abs(action.x + action.width - row.x - row.width)).toBeLessThanOrEqual(1);
+  expect(action.y).toBeLessThan(copy.y + copy.height);
+  expect(action.y + action.height).toBeGreaterThan(copy.y);
 });
 
 test('mobile preview uses the real mobile viewport', async ({ page }) => {

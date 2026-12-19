@@ -33,7 +33,7 @@
             }
             const work = view === 'all' ? item : related(item);
             const actions = view === 'all' ? media.filter(entry => entry.workId === item.id).sort((a, b) => (a.actionOrder || 0) - (b.actionOrder || 0) || a.key.localeCompare(b.key)) : [item];
-            return `<div class="glass-panel p-5 rounded-2xl border border-neutral-800 hover:border-amber-700/50 transition-all flex flex-col md:flex-row md:items-start justify-between gap-4 group">
+            return `<div class="glass-panel p-5 rounded-2xl border border-neutral-800 hover:border-amber-700/50 transition-all flex flex-col md:flex-row md:items-start justify-between gap-4 group${view === 'listen' ? ' listen-recording' : ''}">
                 <div class="space-y-1"><div class="flex flex-wrap items-center gap-3"><span class="text-xs font-mono text-amber-400">${escape(item.year || 'Undated')}</span>
                 ${work ? `<span class="px-2.5 py-0.5 rounded-full bg-neutral-800 text-neutral-300 text-[10px] font-mono">${categories[work.category]}</span>` : ''}
                 ${item.duration ? `<span class="text-xs font-mono text-neutral-500">${escape(item.duration)}</span>` : ''}</div>
