@@ -1089,6 +1089,11 @@
                 #worksContainer > .listen-recording { grid-template-columns: minmax(0, 1fr); }
             }
         }
+        @media (max-width: 360px) {
+            /* Leave room for the longer credit when the production font loads. */
+            main:has(#works-view-listen[aria-pressed="true"]) { padding-block-start: .5rem; }
+            #tab-works:has(#works-view-listen[aria-pressed="true"]) > #worksContainer { margin-top: .25rem !important; }
+        }
         @media (max-width: 767px) { .performance-list, .performance-tour-stops { grid-template-columns: 1fr; } .performance-tour { grid-column: auto; } .performance-entry > .performance-link { margin-top: 1rem; padding-top: 0; } }
     </style>
 </head>

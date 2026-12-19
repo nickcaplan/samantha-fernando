@@ -98,5 +98,10 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
         };
       })).toEqual({ lines: 1, contained: true });
     }
+    if (width === 320) {
+      await page.setViewportSize({ width, height: 568 });
+      const rows = page.locator('#worksContainer > div');
+      for (const row of [rows.nth(0), rows.nth(1)]) await expect(row).toBeInViewport({ ratio: 1 });
+    }
   });
 }
