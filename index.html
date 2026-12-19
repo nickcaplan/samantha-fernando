@@ -334,8 +334,8 @@
             .works-media-view-filters { grid-template-columns: minmax(0, 1fr); width: auto; }
         }
         /* Match the existing secondary text contrast on mobile Listen, including
-           the short search hint shown when text is enlarged. */
-        @media (max-width: 767px) {
+           the short search hint. Use the same phone cutoff as the track rows. */
+        @media (max-width: 720px) {
             :where(#tab-works:has(#works-view-listen[aria-pressed="true"])) #worksSearchInput::placeholder,
             #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-search-hint-short { color: #a3a3a3; }
             .light-mode :where(#tab-works:has(#works-view-listen[aria-pressed="true"])) #worksSearchInput::placeholder { color: #5d655f !important; }
@@ -1040,9 +1040,9 @@
             .works-catalogue > article.glass-panel,
             #tab-writing section article.glass-panel { padding-inline: min(1rem, 5vw); }
         }
-        /* The phone Listen catalogue is a track list. Works and Watch retain
-           their card layouts; the active tab works on both static and enhanced routes. */
-        @media (max-width: 767px) {
+        /* Keep phone rows clear of the 768px tablet layout: WebKit can count
+           the scrollbar against the media-query width. Works and Watch keep cards. */
+        @media (max-width: 720px) {
             main:has(#works-view-listen[aria-pressed="true"]) { padding-block-start: 1rem; }
             #tab-works:has(#works-view-listen[aria-pressed="true"]) > * + * { margin-top: .5rem !important; }
             #tab-works:has(#works-view-listen[aria-pressed="true"]) #worksHeading { line-height: 1.25; }
