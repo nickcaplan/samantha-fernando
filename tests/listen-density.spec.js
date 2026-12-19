@@ -1,13 +1,27 @@
 const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 
-async function openListen(page, width, height) {
-  // Use the actual built route and ignore third-party fonts/media for a
-  // deterministic local layout. Keep site fallbacks and icon assets enabled.
+async function openListen(page, width, height, { theme = 'light', interSizeAdjust } = {}) {
+  // Do not depend on live third-party fonts or media for an automated check.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
+  if (interSizeAdjust !== undefined) {
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({
+      contentType: 'text/css',
+      body: `@font-face {font-family: Inter; font-weight: 100 900; size-adjust: ${interSizeAdjust}%; src: url(https://fonts.gstatic.com/test-inter.ttf) format("truetype");}`,
+    }));
+    await page.route('https://fonts.gstatic.com/test-inter.ttf', route => route.fulfill({
+      path: path.join(__dirname, 'fixtures/inter/Inter-Regular.ttf'),
+      contentType: 'font/ttf',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    }));
+  }
+  await page.addInitScript(t => localStorage.setItem('theme', t), theme);
   await page.setViewportSize({ width, height });
   await page.goto('/listen/');
   await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  if (interSizeAdjust !== undefined) {
+    expect(await page.evaluate(async () => (await document.fonts.load('600 12px Inter')).length)).toBe(1);
+  }
   await page.evaluate(() => document.fonts.ready.then(() => {}));
 }
 
@@ -39,6 +53,15 @@ for (const [width, height] of [[320, 568], [390, 744]]) {
   });
 }
 
+test('Listen fits both opening rows at 320×568 with the normal-metric Inter fixture @mobile', async ({ page }) => {
+  await openListen(page, 320, 568, { interSizeAdjust: 100 });
+  const rows = page.locator('#worksContainer > div');
+  for (const row of [rows.nth(0), rows.nth(1)]) {
+    await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(row.getByRole('button', { name: /Preview/ })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('Listen stacks recording actions and keeps filters usable at 200% text @mobile', async ({ page }) => {
   await openListen(page, 320, 568);
   const titleSize = await page.locator('#worksContainer h3').nth(1).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -67,22 +90,9 @@ test('Listen stacks recording actions and keeps filters usable at 200% text @mob
 
 for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
   test(`Listen action labels stay on one line with Inter at ${width}px ${theme} @mobile`, async ({ page }) => {
-    await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
-    // Use the same local Inter fixture as the font-load tests, with a
-    // modestly wider metric to stress the label without relying on the CDN.
-    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({
-      contentType: 'text/css',
-      body: '@font-face {font-family: Inter; font-weight: 100 900; size-adjust: 112%; src: url(https://fonts.gstatic.com/test-inter.ttf) format("truetype");}',
-    }));
-    await page.route('https://fonts.gstatic.com/test-inter.ttf', route => route.fulfill({
-      path: path.join(__dirname, 'fixtures/inter/Inter-Regular.ttf'),
-      contentType: 'font/ttf',
-      headers: { 'Access-Control-Allow-Origin': '*' },
-    }));
-    await page.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('analyticsConsent', 'rejected'); }, theme);
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/listen/');
-    expect(await page.evaluate(async () => (await document.fonts.load('600 12px Inter')).length)).toBe(1);
+    // Exaggerate the font width to catch label splitting without coupling
+    // this stress case to the default-font two-rows-per-screen expectation.
+    await openListen(page, width, 1000, { theme, interSizeAdjust: 112 });
     for (const label of ['Preview', 'Listen']) {
       const action = page.locator('#worksContainer').getByRole('button', { name: label, exact: true }).first();
       await expect(action).toBeVisible();
@@ -97,11 +107,6 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
           contained: rects.every(rect => rect.left >= bounds.left && rect.right <= bounds.right),
         };
       })).toEqual({ lines: 1, contained: true });
-    }
-    if (width === 320) {
-      await page.setViewportSize({ width, height: 568 });
-      const rows = page.locator('#worksContainer > div');
-      for (const row of [rows.nth(0), rows.nth(1)]) await expect(row).toBeInViewport({ ratio: 1 });
     }
   });
 }
