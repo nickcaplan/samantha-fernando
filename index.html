@@ -1076,7 +1076,15 @@
             .listen-recording > :first-child > div { gap: .125rem .5rem; }
             .listen-recording .rounded-full { font-size: .625rem; }
             .listen-recording .media-catalog-actions { padding-block-start: 0; }
-            .listen-recording .work-media-action { min-block-size: 44px; inline-size: 5.25rem; }
+            .listen-recording .work-media-action {
+                min-block-size: 44px;
+                inline-size: 5.25rem;
+                min-inline-size: max-content;
+                padding-inline: .5rem;
+                white-space: nowrap;
+            }
+            /* Reserve the same width for play and pause glyphs. */
+            .listen-recording .work-media-action > i { flex: none; inline-size: 1em; text-align: center; }
             @container (max-width: 14rem) {
                 #worksContainer > .listen-recording { grid-template-columns: minmax(0, 1fr); }
             }

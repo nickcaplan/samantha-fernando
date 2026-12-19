@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const path = require('node:path');
 
 async function openListen(page, width, height) {
   // Use the actual built route and ignore third-party fonts/media for a
@@ -63,3 +64,39 @@ test('Listen stacks recording actions and keeps filters usable at 200% text @mob
   await page.locator('#worksSearchInput').fill('no such recording');
   await expect(page.locator('#worksContainer')).not.toContainText('Everything Passes, Everything is Connected');
 });
+
+for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
+  test(`Listen action labels stay on one line with Inter at ${width}px ${theme} @mobile`, async ({ page }) => {
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
+    // Use the same local Inter fixture as the font-load tests, with a
+    // modestly wider metric to stress the label without relying on the CDN.
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({
+      contentType: 'text/css',
+      body: '@font-face {font-family: Inter; font-weight: 100 900; size-adjust: 112%; src: url(https://fonts.gstatic.com/test-inter.ttf) format("truetype");}',
+    }));
+    await page.route('https://fonts.gstatic.com/test-inter.ttf', route => route.fulfill({
+      path: path.join(__dirname, 'fixtures/inter/Inter-Regular.ttf'),
+      contentType: 'font/ttf',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    }));
+    await page.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('analyticsConsent', 'rejected'); }, theme);
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('/listen/');
+    expect(await page.evaluate(async () => (await document.fonts.load('600 12px Inter')).length)).toBe(1);
+    for (const label of ['Preview', 'Listen']) {
+      const action = page.locator('#worksContainer').getByRole('button', { name: label, exact: true }).first();
+      await expect(action).toBeVisible();
+      expect(await action.evaluate(button => {
+        const text = [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
+        const bounds = button.getBoundingClientRect();
+        return {
+          lines: new Set(rects.map(rect => rect.top)).size,
+          contained: rects.every(rect => rect.left >= bounds.left && rect.right <= bounds.right),
+        };
+      })).toEqual({ lines: 1, contained: true });
+    }
+  });
+}
