@@ -465,7 +465,11 @@
             overscroll-behavior-y: contain;
         }
         #videoModalOverlay > div {
-            --video-close-row: 2.5rem; /* Close line height plus the gap below it. */
+            --video-close-target: 44px;
+            --video-close-gap: .75rem;
+            /* The close control uses the text-xl line height when it exceeds the touch target. */
+            --video-close-height: max(var(--video-close-target), 1.75rem);
+            --video-close-row: calc(var(--video-close-height) + var(--video-close-gap));
             /* Reserve the overlay padding, balanced close space and one caption line.
                Let the dialog scroll instead of shrinking the player past the minimum. */
             --video-dialog-room: calc(2 * (1rem + var(--video-close-row)) + 2rem);
@@ -476,10 +480,14 @@
             position: sticky;
             inset-block-start: 0;
             z-index: 1;
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             inline-size: max-content;
+            min-inline-size: var(--video-close-target);
+            min-block-size: var(--video-close-height);
             margin-inline-start: auto;
-            margin-block-end: .75rem;
+            margin-block-end: var(--video-close-gap);
         }
 
         /* When enlarged text makes the banner and the lifted soundbar
@@ -3373,6 +3381,7 @@
             videoModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
+            overlay.scrollTop = 0;
             overlay.querySelector('button').focus();
         }
 
