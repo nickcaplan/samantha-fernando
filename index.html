@@ -467,6 +467,49 @@
             overflow-wrap: anywhere;
         }
 
+        /* Let tall video dialogs scroll from the top instead of clipping the close button. */
+        #videoModalOverlay {
+            align-items: safe center;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+        #videoModalOverlay > div {
+            --video-close-target: 44px;
+            --video-close-gap: .75rem;
+            /* The close control uses the text-xl line height when it exceeds the touch target. */
+            --video-close-height: max(var(--video-close-target), 1.75rem);
+            --video-close-row: calc(var(--video-close-height) + var(--video-close-gap));
+            /* Reserve the overlay padding, balanced close space and one caption line.
+               Let the dialog scroll instead of shrinking the player past the minimum. */
+            --video-dialog-room: calc(2 * (1rem + var(--video-close-row)) + 2rem);
+            inline-size: min(100%, max(16rem, calc((100dvh - var(--video-dialog-room)) * 16 / 9)));
+            padding-block-end: var(--video-close-row);
+        }
+        #videoModalOverlay > div > button {
+            position: sticky;
+            inset-block-start: 0;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            inline-size: max-content;
+            min-inline-size: var(--video-close-target);
+            min-block-size: var(--video-close-height);
+            margin-inline-start: auto;
+            margin-block-end: var(--video-close-gap);
+            /* The sticky button can cover any part of the video as it scrolls. */
+            background-color: #171717;
+            border: 1px solid #737373;
+            border-radius: .5rem;
+        }
+        #videoModalOverlay > div > button > i { color: #d4d4d4; }
+        #videoModalOverlay > div > button:hover > i { color: #fff; }
+        #videoModalOverlay > div > button:focus-visible {
+            outline-color: var(--color-focus-on-dark, #f59e0b);
+            /* Draw the whole outline on the opaque button, not on the video. */
+            outline-offset: -5px;
+        }
+
         /* When enlarged text makes the banner and the lifted soundbar
            together taller than the viewport, the banner scrolls within the
            space above the bar so neither surface loses its controls. */
@@ -3358,6 +3401,7 @@
             videoModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
+            overlay.scrollTop = 0;
             overlay.querySelector('button').focus();
         }
 
