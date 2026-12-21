@@ -458,6 +458,30 @@
             overflow-wrap: anywhere;
         }
 
+        /* Let tall video dialogs scroll from the top instead of clipping the close button. */
+        #videoModalOverlay {
+            align-items: safe center;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+        #videoModalOverlay > div {
+            --video-close-row: 2.5rem; /* Close line height plus the gap below it. */
+            /* Reserve the overlay padding, balanced close space and one caption line.
+               Let the dialog scroll instead of shrinking the player past the minimum. */
+            --video-dialog-room: calc(2 * (1rem + var(--video-close-row)) + 2rem);
+            inline-size: min(100%, max(16rem, calc((100dvh - var(--video-dialog-room)) * 16 / 9)));
+            padding-block-end: var(--video-close-row);
+        }
+        #videoModalOverlay > div > button {
+            position: sticky;
+            inset-block-start: 0;
+            z-index: 1;
+            display: block;
+            inline-size: max-content;
+            margin-inline-start: auto;
+            margin-block-end: .75rem;
+        }
+
         /* When enlarged text makes the banner and the lifted soundbar
            together taller than the viewport, the banner scrolls within the
            space above the bar so neither surface loses its controls. */
