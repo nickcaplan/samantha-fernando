@@ -95,7 +95,8 @@
             --color-text: #e5e5e5;
             --color-surface: #1a1a1a;
             --color-border: rgba(255, 255, 255, 0.08);
-            --color-focus: #f59e0b;
+            --color-focus-on-dark: #f59e0b;
+            --color-focus: var(--color-focus-on-dark);
             font-family: 'Inter', sans-serif;
             background-color: var(--color-page);
             color: var(--color-text);
@@ -220,6 +221,14 @@
             background: var(--color-surface);
             border: 1px solid var(--color-border);
         }
+
+        /* The video dialog keeps a dark scrim in both page themes. */
+        #videoModalOverlay {
+            color: #d4d4d4;
+            --color-focus: var(--color-focus-on-dark);
+        }
+        #videoModalOverlay button { color: inherit; }
+        #videoModalOverlay button:hover { color: #fff; }
 
         /* Tailwind's neutral utilities are designed for the dark palette above.
            Remap them in light mode so every tab, including dynamically rendered works, remains legible. */
@@ -1752,13 +1761,13 @@
 
     <div id="videoModalOverlay" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
         <div class="w-full max-w-4xl relative">
-            <button onclick="closeVideoModal()" class="absolute -top-10 right-0 text-neutral-300 hover:text-white text-xl" aria-label="Close video">
+            <button onclick="closeVideoModal()" class="absolute -top-10 right-0 text-xl" aria-label="Close video">
                 <i class="fa-solid fa-xmark"></i>
             </button>
             <div class="aspect-video rounded-2xl overflow-hidden border border-neutral-700 bg-black shadow-2xl">
                 <iframe id="videoFrame" class="w-full h-full" title="Embedded YouTube video" src="" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
             </div>
-            <p id="videoModalTitle" class="text-sm text-neutral-300 font-serif mt-3"></p>
+            <p id="videoModalTitle" class="text-sm font-serif mt-3"></p>
         </div>
     </div>
 
