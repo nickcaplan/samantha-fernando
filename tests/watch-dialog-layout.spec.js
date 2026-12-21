@@ -2,10 +2,13 @@ const { test, expect } = require('@playwright/test');
 
 const title = 'The Exoplanets: Samantha Fernando introduces TRAPPIST-1e';
 
-async function openWatch(page, theme, viewport) {
+async function openWatch(page, theme, viewport, playerBackground = '#fff') {
   await page.setViewportSize(viewport);
   await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
-  await page.route('https://www.youtube.com/embed/**', route => route.fulfill({ body: '' }));
+  await page.route('https://www.youtube.com/embed/**', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><html style="background:${playerBackground}"></html>`,
+  }));
   await page.goto('/watch/');
   await page.getByRole('button', { name: 'Reject', exact: true }).click();
   const trigger = page.getByRole('button', { name: `Watch ${title}`, exact: true });
@@ -68,3 +71,66 @@ test('Watch close starts on screen on a short viewport, and the caption can be s
   await expect(close).toBeFocused();
   await expect(dialog).toHaveJSProperty('scrollTop', 0);
 });
+
+for (const theme of ['light', 'dark']) {
+  for (const playerBackground of ['#fff', '#000']) {
+    test(`Watch Close stays legible over ${playerBackground} video at partial and full scroll in ${theme}`, async ({ page }) => {
+      const { trigger, dialog, close } = await openWatch(page, theme, { width: 640, height: 320 }, playerBackground);
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      const iframe = dialog.getByTitle('Embedded YouTube video');
+      const mockFrame = iframe.contentFrame().locator('html');
+      await expect(mockFrame).toHaveCSS('background-color', playerBackground === '#fff' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)');
+      // Scroll to the point where the video crosses the Close control, then
+      // to the bottom. The fake iframe supplies a stable video pixel extreme.
+      const overlap = await dialog.evaluate(el => {
+        const button = el.querySelector('button').getBoundingClientRect();
+        const player = el.querySelector('iframe').getBoundingClientRect();
+        return { partial: Math.ceil(player.top - button.top + button.height / 2), full: el.scrollHeight - el.clientHeight };
+      });
+      expect(overlap.partial).toBeGreaterThan(0);
+      expect(overlap.full).toBeGreaterThan(overlap.partial);
+      for (const [stage, position] of Object.entries(overlap)) {
+        await dialog.evaluate((el, top) => el.scrollTo({ top, behavior: 'instant' }), position);
+        await expect(dialog).toHaveJSProperty('scrollTop', position);
+        await expect(close).toBeInViewport({ ratio: 1 });
+        await expect(close).toBeFocused();
+        const buttonBox = await close.boundingBox();
+        const playerBox = await iframe.boundingBox();
+        expect(playerBox.y).toBeLessThan(buttonBox.y + buttonBox.height);
+        expect(playerBox.y + playerBox.height).toBeGreaterThan(buttonBox.y);
+        expect(playerBox.x).toBeLessThan(buttonBox.x + buttonBox.width / 2);
+        expect(playerBox.x + playerBox.width).toBeGreaterThan(buttonBox.x + buttonBox.width / 2);
+        const pair = await close.evaluate(button => {
+          const channels = value => value.match(/[\d.]+/g).map(Number);
+          const luminance = rgb => rgb.slice(0, 3).map(channel => {
+            const s = channel / 255;
+            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+          const style = getComputedStyle(button);
+          const background = channels(style.backgroundColor);
+          const contrast = value => {
+            const values = [luminance(channels(value)), luminance(background)].sort((a, b) => a - b);
+            return (values[1] + 0.05) / (values[0] + 0.05);
+          };
+          return {
+            opacity: (background[3] ?? 1) * Number(style.opacity),
+            glyph: contrast(getComputedStyle(button.querySelector('i'), '::before').color),
+            focus: contrast(style.outlineColor),
+            outlineStyle: style.outlineStyle,
+            // Negative offset larger than the outline width keeps the whole
+            // outline against the opaque surface instead of the moving frame.
+            focusInset: -parseFloat(style.outlineOffset) - parseFloat(style.outlineWidth),
+          };
+        });
+        expect.soft(pair.opacity, `${stage} scroll: opaque Close surface`).toBe(1);
+        expect.soft(pair.glyph, `${stage} scroll: icon contrast`).toBeGreaterThanOrEqual(3);
+        expect.soft(pair.outlineStyle, `${stage} scroll: visible focus indicator`).not.toBe('none');
+        expect.soft(pair.focusInset, `${stage} scroll: focus on the opaque surface`).toBeGreaterThan(0);
+        expect.soft(pair.focus, `${stage} scroll: focus contrast`).toBeGreaterThanOrEqual(3);
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  }
+}

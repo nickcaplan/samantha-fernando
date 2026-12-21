@@ -488,6 +488,17 @@
             min-block-size: var(--video-close-height);
             margin-inline-start: auto;
             margin-block-end: var(--video-close-gap);
+            /* The sticky button can cover any part of the video as it scrolls. */
+            background-color: #171717;
+            border: 1px solid #737373;
+            border-radius: .5rem;
+        }
+        #videoModalOverlay > div > button > i { color: #d4d4d4; }
+        #videoModalOverlay > div > button:hover > i { color: #fff; }
+        #videoModalOverlay > div > button:focus-visible {
+            outline-color: var(--color-focus-on-dark, #f59e0b);
+            /* Draw the whole outline on the opaque button, not on the video. */
+            outline-offset: -5px;
         }
 
         /* When enlarged text makes the banner and the lifted soundbar
