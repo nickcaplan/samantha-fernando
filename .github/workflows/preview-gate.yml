@@ -1,10 +1,10 @@
 name: Preview gate
 
-# Fails a pull request that carries a preview label or a preview link unless the
-# `preview-asked-by-nick` label is also present. Add that label only when Nick has
-# asked for a preview. Trusted base code only: never check out pull-request code.
+# Fail a pull request that carries a preview label or preview link unless Nick
+# has asked for it. This workflow reads pull request metadata only and never
+# checks out or executes pull request code.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, reopened, labeled, unlabeled, edited, synchronize]
 permissions:
