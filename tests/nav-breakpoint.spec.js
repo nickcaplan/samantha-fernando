@@ -106,9 +106,8 @@ test('swap to desktop recovers focus from the menu toggle and drawer follow link
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
   await page.getByRole('button', { name: 'Reject', exact: true }).click();
-  await openCompactMenu(page);
-
   for (const target of ['#mobileMenuToggle', '#mobileMenu .mobile-menu-follow a']) {
+    await openCompactMenu(page);
     const control = page.locator(target).first();
     await expect(control).toBeVisible();
     await control.focus();
@@ -116,7 +115,9 @@ test('swap to desktop recovers focus from the menu toggle and drawer follow link
     await page.setViewportSize({ width: 1280, height: 1000 });
     // Neither control exists on desktop: focus lands on a visible nav link.
     await expect(page.locator('.nav-btn').first()).toBeFocused();
+    await expect(page.locator('html')).not.toHaveClass(/mobile-menu-open/);
     await page.setViewportSize({ width: 900, height: 1000 });
+    await expect(page.locator('#mobileMenu')).toBeHidden();
     await expect(page.locator('#mobileMenuToggle')).toBeFocused();
   }
 });
