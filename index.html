@@ -187,6 +187,7 @@
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 column-gap: 12px;
             }
+            #mobileMenu[data-tight-gutters] .mobile-menu-pages { column-gap: 4px; }
             #mobileMenu[data-compact] .mobile-menu-follow {
                 display: grid;
                 grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
@@ -215,7 +216,6 @@
             grid-column: 2;
             grid-row: 1 / span 2;
             align-self: start;
-            flex-wrap: nowrap;
             gap: 8px;
             margin-top: 0;
             padding-inline-start: 12px;
@@ -230,15 +230,25 @@
         }
         .mobile-menu-pager {
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
+            column-gap: 4px;
             margin-top: 6px;
             border-top: 1px solid currentColor;
             font-size: .875rem;
         }
-        .mobile-menu-pager [role="status"] { min-inline-size: 7ch; text-align: center; }
-        .mobile-menu-pager button { min-inline-size: var(--phone-target-size); min-block-size: var(--phone-target-size); }
+        .mobile-menu-pager [role="status"] {
+            flex: 0 1 7ch;
+            min-inline-size: 0;
+            overflow-wrap: anywhere;
+            text-align: center;
+        }
+        #mobileMenu[data-inline-pager] [role="status"] { min-inline-size: 7ch; }
+        .mobile-menu-pager button {
+            flex: none;
+            min-inline-size: var(--phone-target-size);
+            min-block-size: var(--phone-target-size);
+        }
         .mobile-menu-pager button[aria-disabled="true"] { opacity: .65; }
 
         body.light-mode .mobile-menu-follow { border-color: #d4d4d4; }
@@ -3766,6 +3776,7 @@
             const focused = document.activeElement;
             const anchor = mobileDrawerLinks.includes(focused) ? focused : mobileDrawerPages[mobileDrawerPage]?.[0];
             mobileDrawer.removeAttribute('data-compact');
+            mobileDrawer.removeAttribute('data-tight-gutters');
             mobileDrawer.removeAttribute('data-paged');
             mobileDrawer.removeAttribute('data-inline-pager');
             mobileDrawer.style.removeProperty('--paged-drawer-height');
@@ -3778,6 +3789,10 @@
             const viewportBottom = view ? view.offsetTop + view.height : window.innerHeight;
             const fits = () => mobileDrawer.getBoundingClientRect().bottom <= viewportBottom - 8;
             if (!fits()) mobileDrawer.setAttribute('data-compact', '');
+            // On narrow phones, try giving larger labels a wider column before paging.
+            if (!fits() && window.matchMedia('(width < 360px)').matches) {
+                mobileDrawer.setAttribute('data-tight-gutters', '');
+            }
             if (fits()) {
                 if (mobileDrawerPager.contains(focused)) (anchor || mobileDrawerLinks[0]).focus({ preventScroll: true });
                 return;
@@ -3785,6 +3800,7 @@
 
             // Only paginate if the entire compact drawer still does not fit.
             // Measure candidates with the pager present so each page reserves its space.
+            mobileDrawer.removeAttribute('data-tight-gutters');
             mobileDrawerPager.hidden = false;
             mobileDrawer.setAttribute('data-paged', '');
             // A tall wrapped wordmark can leave room for a link or the pager,

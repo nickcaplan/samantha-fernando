@@ -45,7 +45,21 @@ for (const [width, height, scale, theme] of [[320, 568, 2, 'dark'], [390, 844, 2
   });
 }
 
+test('320px phone keeps all destinations on one page with wider system fonts @mobile', async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('mobileMenu').style.setProperty('font-family', 'system-ui', 'important');
+  }));
+  await openDrawer(page, 320, 568, 2, 'dark');
+  await expect(page.locator('#mobileMenu').getByRole('link')).toHaveText(labels);
+  await expect(page.locator('.mobile-menu-pager')).toBeHidden();
+  await checkDrawer(page);
+});
+
 test('short phone pages keep every destination and the pager above the bottom safe area @mobile', async ({ page, context }) => {
+  // Exercise wider text metrics, which can otherwise wrap one pager button onto another row.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    document.querySelector('.mobile-menu-pager').style.letterSpacing = '0.06em';
+  }));
   const bottomInset = 24;
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: bottomInset } });
