@@ -85,6 +85,35 @@ for (const width of [1023, 1025]) {
   });
 }
 
+test('opening the compact drawer keeps the breakpoint and a scrolled page in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1023, height: 768 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  await page.evaluate(() => window.scrollTo({ top: 360, behavior: 'instant' }));
+  const layout = () => page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    pageTop: document.querySelector('main').getBoundingClientRect().top,
+    headerTop: document.querySelector('header').getBoundingClientRect().top,
+    scroll: window.scrollY,
+  }));
+  const before = await layout();
+  expect(before.scroll).toBe(360);
+  await openCompactMenu(page);
+  await expectMode(page, 'compact');
+  await expect(page.locator('#mobileMenu')).toBeVisible();
+  await page.keyboard.press('PageDown');
+  await page.mouse.wheel(0, 500);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(async () => {
+    const { scroll, ...geometry } = await layout();
+    return geometry;
+  }).toEqual({ width: before.width, pageTop: before.pageTop, headerTop: before.headerTop });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mobileMenu')).toBeHidden();
+  await expect.poll(layout).toEqual(before);
+});
+
 test('drawer navigation keeps focus on the new page heading @mobile', async ({ page }) => {
   // Activating a drawer link moves focus to the incoming page's main heading.
   // The link's own blur as the drawer hides must not steal that focus back to

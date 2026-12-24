@@ -141,6 +141,13 @@
         #mobileMenuBackdrop { position: fixed; inset: 0; background: rgba(0,0,0,.16); z-index: 49; touch-action: none; }
         @media (min-width:1024px) { #mobileMenuBackdrop { display:none; } }
         html.mobile-menu-open { overflow: hidden; overscroll-behavior: none; }
+        /* Keep a classic scrollbar's width in the layout while the page is locked.
+           Removing it can make WebKit switch to desktop at the exact breakpoint. */
+        html.mobile-menu-open[data-menu-gutter] { overflow-y: scroll; }
+        html.mobile-menu-open[data-menu-gutter] body {
+            position: fixed;
+            inset: calc(-1 * var(--drawer-scroll-top)) 0 auto;
+        }
         .mobile-menu-follow {
             display: flex;
             flex-wrap: wrap;
@@ -2212,7 +2219,7 @@
                 return;
             }
             navigationController = new AbortController();
-            if (!restore) history.replaceState({ ...history.state, scroll: window.scrollY }, '', window.location.href);
+            if (!restore) history.replaceState({ ...history.state, scroll: lockedDrawerScrollTop ?? window.scrollY }, '', window.location.href);
             try {
                 let next;
                 if (url.pathname !== renderedPath) {
@@ -3759,6 +3766,7 @@
         const mobileDrawerPager = mobileDrawer.querySelector('.mobile-menu-pager');
         let mobileDrawerPages = [];
         let mobileDrawerPage = 0;
+        let lockedDrawerScrollTop = null;
 
         function showMobileDrawerPage(index) {
             mobileDrawerPage = index;
@@ -3887,8 +3895,14 @@
             const menu = document.getElementById('mobileMenu');
             const icon = document.getElementById('mobileMenuIcon');
             const isClosed = menu.classList.contains('hidden');
+            const root = document.documentElement;
+            if (isClosed && window.innerWidth > root.clientWidth) {
+                lockedDrawerScrollTop = window.scrollY;
+                root.style.setProperty('--drawer-scroll-top', `${lockedDrawerScrollTop}px`);
+                root.setAttribute('data-menu-gutter', '');
+            }
             document.getElementById('mobileMenuBackdrop').classList.toggle('hidden', !isClosed);
-            document.documentElement.classList.toggle('mobile-menu-open', isClosed);
+            root.classList.toggle('mobile-menu-open', isClosed);
             document.querySelectorAll('main, footer, #soundbar, #cookieConsentBanner').forEach(element => { element.inert = isClosed; });
             if (isClosed) {
                 menu.classList.remove('hidden');
@@ -3897,6 +3911,12 @@
                 fitMobileMenu();
             } else {
                 menu.classList.add('hidden');
+                if (lockedDrawerScrollTop !== null) {
+                    root.removeAttribute('data-menu-gutter');
+                    root.style.removeProperty('--drawer-scroll-top');
+                    window.scrollTo({ top: lockedDrawerScrollTop, behavior: 'instant' });
+                    lockedDrawerScrollTop = null;
+                }
                 mobileDrawerPages = [];
                 mobileDrawerPage = 0;
                 icon.classList.remove('fa-xmark');
