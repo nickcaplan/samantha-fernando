@@ -85,6 +85,35 @@ for (const width of [1023, 1025]) {
   });
 }
 
+test('opening the compact drawer keeps the breakpoint and a scrolled page in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1023, height: 768 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  await page.evaluate(() => window.scrollTo({ top: 360, behavior: 'instant' }));
+  const layout = () => page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    pageTop: document.querySelector('main').getBoundingClientRect().top,
+    headerTop: document.querySelector('header').getBoundingClientRect().top,
+    scroll: window.scrollY,
+  }));
+  const before = await layout();
+  expect(before.scroll).toBe(360);
+  await openCompactMenu(page);
+  await expectMode(page, 'compact');
+  await expect(page.locator('#mobileMenu')).toBeVisible();
+  await page.keyboard.press('PageDown');
+  await page.mouse.wheel(0, 500);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(async () => {
+    const { scroll, ...geometry } = await layout();
+    return geometry;
+  }).toEqual({ width: before.width, pageTop: before.pageTop, headerTop: before.headerTop });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mobileMenu')).toBeHidden();
+  await expect.poll(layout).toEqual(before);
+});
+
 test('drawer navigation keeps focus on the new page heading @mobile', async ({ page }) => {
   // Activating a drawer link moves focus to the incoming page's main heading.
   // The link's own blur as the drawer hides must not steal that focus back to
@@ -106,9 +135,8 @@ test('swap to desktop recovers focus from the menu toggle and drawer follow link
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
   await page.getByRole('button', { name: 'Reject', exact: true }).click();
-  await openCompactMenu(page);
-
   for (const target of ['#mobileMenuToggle', '#mobileMenu .mobile-menu-follow a']) {
+    await openCompactMenu(page);
     const control = page.locator(target).first();
     await expect(control).toBeVisible();
     await control.focus();
@@ -116,7 +144,9 @@ test('swap to desktop recovers focus from the menu toggle and drawer follow link
     await page.setViewportSize({ width: 1280, height: 1000 });
     // Neither control exists on desktop: focus lands on a visible nav link.
     await expect(page.locator('.nav-btn').first()).toBeFocused();
+    await expect(page.locator('html')).not.toHaveClass(/mobile-menu-open/);
     await page.setViewportSize({ width: 900, height: 1000 });
+    await expect(page.locator('#mobileMenu')).toBeHidden();
     await expect(page.locator('#mobileMenuToggle')).toBeFocused();
   }
 });
@@ -160,3 +190,28 @@ for (const { startWidth, targetWidth, startMode, endMode } of [
     await keyboardActivateFromRecoveredFocus(page, endMode);
   });
 }
+
+test('swap to desktop recovers focus from both drawer pager buttons', async ({ page }) => {
+  for (const step of ['1', '-1']) {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      document.documentElement.style.fontSize = '200%';
+    });
+    const reject = page.getByRole('button', { name: 'Reject', exact: true });
+    if (await reject.isVisible()) await reject.click();
+    await openCompactMenu(page);
+    if (step === '-1') await page.locator('[data-menu-step="1"]').click();
+    const pager = page.locator(`[data-menu-step="${step}"]`);
+    await expect(pager).toBeVisible();
+    await expect(pager).not.toHaveAttribute('aria-disabled', 'true');
+    await pager.focus();
+    await expect(pager).toBeFocused();
+
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await expectMode(page, 'desktop');
+    await expect(page.locator('#mobileMenu')).toBeHidden();
+    await expect(page.locator('.nav-btn').first()).toBeFocused();
+  }
+});
