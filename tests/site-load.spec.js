@@ -541,7 +541,8 @@ test('mobile preview uses the real mobile viewport', async ({ page }) => {
   await expect(dialog).toBeVisible();
   await expect(page.locator('#mobilePreviewBtn')).toHaveAttribute('aria-pressed', 'true');
   await expect(preview.locator('#mobileMenuToggle')).toBeVisible();
-  await expect(preview.locator('header nav')).toBeHidden();
+  await expect(preview.locator('header nav:not(#mobileMenu)')).toBeHidden();
+  await expect(preview.locator('#mobileMenu')).toBeHidden();
   await expect(preview.locator('html')).toHaveClass(/mobile-preview-session/);
 
   await page.locator('#closeMobilePreview').click();

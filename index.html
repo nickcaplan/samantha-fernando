@@ -204,6 +204,24 @@
             min-block-size: var(--paged-drawer-height, auto);
         }
         #mobileMenu[data-paged] .mobile-menu-pager { margin-top: auto; }
+        #mobileMenu[data-inline-pager]:not(.hidden) {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) max-content;
+            align-content: start;
+            column-gap: 12px;
+        }
+        #mobileMenu[data-inline-pager] > :is(.mobile-menu-pages, .mobile-menu-follow) { grid-column: 1; }
+        #mobileMenu[data-inline-pager] .mobile-menu-pager {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            align-self: start;
+            flex-wrap: nowrap;
+            gap: 8px;
+            margin-top: 0;
+            padding-inline-start: 12px;
+            border-top: 0;
+            border-inline-start: 1px solid currentColor;
+        }
         #mobileMenu[data-paged] > :is(.mobile-menu-pages, .mobile-menu-follow) { margin-bottom: 6px; }
         #mobileMenu[data-paged] .mobile-menu-pages:not(:has(a:not([hidden]))) + .mobile-menu-follow {
             margin-top: 0;
@@ -1068,6 +1086,7 @@
             #mobileMenuToggle {
                 display: inline-grid;
                 place-items: center;
+                justify-content: center;
                 min-inline-size: var(--phone-target-size);
                 min-block-size: var(--phone-target-size);
                 padding: 0;
@@ -3748,6 +3767,7 @@
             const anchor = mobileDrawerLinks.includes(focused) ? focused : mobileDrawerPages[mobileDrawerPage]?.[0];
             mobileDrawer.removeAttribute('data-compact');
             mobileDrawer.removeAttribute('data-paged');
+            mobileDrawer.removeAttribute('data-inline-pager');
             mobileDrawer.style.removeProperty('--paged-drawer-height');
             mobileDrawerPager.hidden = true;
             mobileDrawerLinks.forEach(link => { link.hidden = false; });
@@ -3767,6 +3787,12 @@
             // Measure candidates with the pager present so each page reserves its space.
             mobileDrawerPager.hidden = false;
             mobileDrawer.setAttribute('data-paged', '');
+            // A tall wrapped wordmark can leave room for a link or the pager,
+            // but not both stacked. Use the spare width only when needed.
+            if (mobileDrawer.getBoundingClientRect().width >= 600 && mobileDrawerLinks.some(only => {
+                mobileDrawerLinks.forEach(link => { link.hidden = link !== only; });
+                return !fits();
+            })) mobileDrawer.setAttribute('data-inline-pager', '');
             let biggestPage = 0;
             let start = 0;
             while (start < mobileDrawerLinks.length) {

@@ -86,11 +86,17 @@ for (const width of [768, 1023]) {
     await openDrawer(page, width, 260, 2, 'light');
     const drawer = page.getByRole('navigation', { name: 'Main' });
     const next = drawer.getByRole('button', { name: 'Next' });
+    const previous = drawer.getByRole('button', { name: 'Previous' });
     const seen = [];
     for (let index = 0; index < labels.length; index++) {
       await checkDrawer(page);
       seen.push(...(await drawer.getByRole('link').allTextContents()).map(text => text.trim()));
-      await expect(next).toBeInViewport({ ratio: 1 });
+      for (const control of [previous, next]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        const { width, height } = await control.boundingBox();
+        expect(width).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(44);
+      }
       if (await next.getAttribute('aria-disabled') === 'true') break;
       await next.click();
     }
