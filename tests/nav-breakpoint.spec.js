@@ -161,3 +161,28 @@ for (const { startWidth, targetWidth, startMode, endMode } of [
     await keyboardActivateFromRecoveredFocus(page, endMode);
   });
 }
+
+test('swap to desktop recovers focus from both drawer pager buttons', async ({ page }) => {
+  for (const step of ['1', '-1']) {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      document.documentElement.style.fontSize = '200%';
+    });
+    const reject = page.getByRole('button', { name: 'Reject', exact: true });
+    if (await reject.isVisible()) await reject.click();
+    await openCompactMenu(page);
+    if (step === '-1') await page.locator('[data-menu-step="1"]').click();
+    const pager = page.locator(`[data-menu-step="${step}"]`);
+    await expect(pager).toBeVisible();
+    await expect(pager).not.toHaveAttribute('aria-disabled', 'true');
+    await pager.focus();
+    await expect(pager).toBeFocused();
+
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await expectMode(page, 'desktop');
+    await expect(page.locator('#mobileMenu')).toBeHidden();
+    await expect(page.locator('.nav-btn').first()).toBeFocused();
+  }
+});
