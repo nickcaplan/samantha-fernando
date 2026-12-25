@@ -865,6 +865,52 @@
         }
         .hero-action-icon.fa-music { font-size: 0.95rem; }
         .hero-action-icon.fa-envelope { font-size: 1rem; }
+        /* Text-relative thresholds keep the project controls in their cards
+           when the visitor enlarges text, not merely at wider viewports. */
+        #featured-projects { container: featured-projects / inline-size; }
+        #featured-projects .featured-project-grid { grid-template-columns: minmax(0, 1fr); }
+        #featured-projects .featured-project-grid > article { min-width: 0; }
+        @container featured-projects (min-width: 28rem) {
+            #featured-projects .featured-project-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            #featured-projects .featured-project-grid > article { grid-column: span 2; }
+            #featured-projects .featured-project-grid > article:last-child { grid-column: 2 / span 2; }
+        }
+        @container featured-projects (min-width: 43rem) {
+            #featured-projects .featured-project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            #featured-projects .featured-project-grid > article,
+            #featured-projects .featured-project-grid > article:last-child { grid-column: auto; }
+        }
+        .project-cta, .project-cta-tail { white-space: nowrap; }
+        /* Give the row room on enlarged narrow screens without reducing the label's text size. */
+        @container featured-projects (max-width: 12rem) {
+            #featured-projects .featured-project-grid { margin-inline: -8px; }
+            #featured-projects .project-cta { align-self: stretch; width: auto; margin-inline: calc(5px - min(1.5rem, 5vw)); }
+        }
+        @container featured-projects (max-width: 9.5rem) {
+            #featured-projects .project-cta { letter-spacing: -.016em; }
+        }
+        #modalOverlay { container: project-dialog / inline-size; }
+        @media (max-width: 540px) {
+            #modalOverlay { padding-inline: min(1rem, 2vw); }
+            #modalOverlay > .glass-panel { padding-inline: min(1.5rem, 5vw); }
+        }
+        @container project-dialog (max-width: 11.5rem) {
+            #modalContent .project-cta { width: calc(100% + 2 * (min(1.5rem, 5vw) - 3px)); margin-inline: calc(3px - min(1.5rem, 5vw)); }
+        }
+        @container project-dialog (max-width: 10.5rem) {
+            #modalContent .project-cta { letter-spacing: -.032em; }
+        }
+        @media (max-width: 540px) {
+            .project-cta .project-cta-tail svg { width: min(1em, 18px); height: min(1em, 18px); margin-inline-start: min(.5em, 4px); }
+        }
+        .project-cta-tail svg { display: inline-block; width: 1em; height: 1em; margin-inline-start: .5em; vertical-align: -.125em; }
+        /* At sizes beyond the supported stress viewport, wrap rather than clip the label. */
+        @container featured-projects (max-width: 8.75rem) {
+            #featured-projects .project-cta { white-space: normal; }
+        }
+        @container project-dialog (max-width: 9rem) {
+            #modalContent .project-cta { white-space: normal; }
+        }
         .hero-actions .hero-action-arrow {
             display: grid;
             flex: 0 0 2.15rem;
@@ -1284,6 +1330,21 @@
             #tab-works:has(#works-view-listen[aria-pressed="true"]) > #worksContainer { margin-top: .25rem !important; }
         }
         @media (max-width: 767px) { .performance-list, .performance-tour-stops { grid-template-columns: 1fr; } .performance-tour { grid-column: auto; } .performance-entry > .performance-link { margin-top: 1rem; padding-top: 0; } }
+        /* Root-relative container thresholds follow enlarged text, unlike viewport
+           breakpoints. Give cards and action labels room before emergency wrap. */
+        @container (width < 32rem) {
+            .performance-list, .recent-past-performances,
+            #featured-projects > .grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        /* Some serif fallbacks are wider in Firefox at the narrowest enlarged
+           size. Keep whole words readable even before a webfont is available. */
+        @container (width < 11rem) {
+            .performance-entry h3 { font-size: 1.125rem; }
+        }
+        @container (width < 22rem) {
+            .work-media-actions--multiple { flex-direction: column; align-items: flex-start; }
+            .work-media-actions--multiple .work-media-action { width: min(10.5rem, 100%); }
+        }
     </style>
 </head>
 <body class="light-mode min-h-screen flex flex-col selection:bg-amber-800/30 selection:text-amber-200">
@@ -1527,7 +1588,7 @@
                     <p class="text-neutral-400 text-sm mt-1">Detailed overviews, creative credits and movement structures for landmark stage and ensemble works.</p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="featured-project-grid grid grid-cols-1 md:grid-cols-3 gap-8">
                     <article class="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col h-full hover:border-amber-700/50 transition-all">
                         <div class="space-y-4 flex-1">
                             <div class="aspect-video bg-neutral-900 rounded-2xl overflow-hidden img-hover-zoom border border-neutral-800">
@@ -1544,7 +1605,7 @@
                                 <p>I. Vista • II. Cloud Canvas 1 • III. Cloud Canvas 2 • IV. To Do: Do Less • V. Snow on Snow • VI. Cocoon</p>
                             </div>
                         </div>
-                        <button onclick="openModal('wintering', this)" class="w-full mt-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-mono transition-colors text-center">View Full Project Details</button>
+                        <button onclick="openModal('wintering', this)" class="project-cta w-full mt-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-mono transition-colors text-center">View Full Project <span class="project-cta-tail">Details<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button>
                     </article>
 
                     <article class="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col h-full hover:border-amber-700/50 transition-all">
@@ -1563,7 +1624,7 @@
                                 <p>Libretto: Melanie Wilson | Director: Lucy Bailey | Cast: Anna Cavaliero, Camille Maalawy, Denver Martin Smith</p>
                             </div>
                         </div>
-                        <button onclick="openModal('glasshuman', this)" class="w-full mt-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-mono transition-colors text-center">View Full Project Details</button>
+                        <button onclick="openModal('glasshuman', this)" class="project-cta w-full mt-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-mono transition-colors text-center">View Full Project <span class="project-cta-tail">Details<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button>
                     </article>
 
                     <article class="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col h-full hover:border-amber-700/50 transition-all">
@@ -1582,7 +1643,7 @@
                                 <p>Director: Netia Jones | Soprano: Anna Dennis | Ensemble: CHROMA | CGI: Figment Productions</p>
                             </div>
                         </div>
-                        <button onclick="openModal('currentrising', this)" class="w-full mt-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-mono transition-colors text-center">View Full Project Details</button>
+                        <button onclick="openModal('currentrising', this)" class="project-cta w-full mt-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-mono transition-colors text-center">View Full Project <span class="project-cta-tail">Details<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button>
                     </article>
                 </div>
             </div>
@@ -3483,7 +3544,7 @@
                         <p>• Edward (Baritone), Denver Martin Smith</p>
                         <p class="text-neutral-400 pt-2 border-t border-neutral-800">Instrumentation: Viola (Daisy Spiers), Cello (Rosie Banks Francis), Harp (Sue Blair), Accordion (Iñigo Mikeleiz Berrade), Percussion (Cameron Sinclair) & Live Electronics.</p>
                     </div>
-                    <button onclick="requestScore('glass human')" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-mono text-xs transition-colors">Request Score / Materials</button>
+                    <button onclick="requestScore('glass human')" class="project-cta w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-mono text-xs transition-colors">Request Score / <span class="project-cta-tail">Materials<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H4v11h16V7Zm-16 1 8 6 8-6"/></svg></span></button>
                 `;
             } else if (type === 'wintering') {
                 content.innerHTML = `
@@ -3502,7 +3563,7 @@
                         <p>V. Snow on Snow</p>
                         <p>VI. Cocoon</p>
                     </div>
-                    <button onclick="requestScore('Wintering')" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-mono text-xs transition-colors">Request Score / Materials</button>
+                    <button onclick="requestScore('Wintering')" class="project-cta w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-mono text-xs transition-colors">Request Score / <span class="project-cta-tail">Materials<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H4v11h16V7Zm-16 1 8 6 8-6"/></svg></span></button>
                 `;
             } else if (type === 'currentrising') {
                 content.innerHTML = `
@@ -3520,7 +3581,7 @@
                         <p>Soprano: Anna Dennis | Ensemble: CHROMA | Conductor: Richard Baker</p>
                         <p>Recording Engineer: David Lefeber</p>
                     </div>
-                    <button onclick="requestScore('Current, Rising')" class="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-mono text-xs transition-colors">Request Score / Materials</button>
+                    <button onclick="requestScore('Current, Rising')" class="project-cta w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-mono text-xs transition-colors">Request Score / <span class="project-cta-tail">Materials<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H4v11h16V7Zm-16 1 8 6 8-6"/></svg></span></button>
                 `;
             }
 
