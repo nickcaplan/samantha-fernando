@@ -1207,6 +1207,81 @@ test('opens and closes a featured project modal', async ({ page }) => {
   await expect(trigger).toBeFocused();
 });
 
+test('each featured project retains its named details and score actions with decorative icons', async ({ page }) => {
+  await page.route('**/formspree.io/**', route => route.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  const triggers = page.getByRole('button', { name: 'View Full Project Details', exact: true });
+  await expect(triggers).toHaveCount(3);
+  for (const trigger of await triggers.all()) {
+    const detailsIcon = trigger.locator('.project-cta-tail svg');
+    await expect(detailsIcon).toBeVisible();
+    await expect(detailsIcon).toHaveAttribute('aria-hidden', 'true');
+    await trigger.click();
+    const modal = page.getByRole('dialog');
+    const request = modal.getByRole('button', { name: 'Request Score / Materials', exact: true });
+    const requestIcon = request.locator('.project-cta-tail svg');
+    await expect(requestIcon).toBeVisible();
+    await expect(requestIcon).toHaveAttribute('aria-hidden', 'true');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+  await triggers.first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Request Score / Materials', exact: true }).click();
+  await expect(page).toHaveURL(/\/contact\/$/);
+  await expect(page.locator('textarea')).toHaveValue(/wintering/i);
+  await expect(page.locator('textarea')).toBeFocused();
+});
+
+const projectCtaViewports = [[320, 568], [360, 844], [390, 844], [480, 844], [600, 844], [640, 844], [767, 844], [768, 900], [820, 900], [960, 900], [1024, 900], [1100, 900], [1200, 900], [1280, 900], [1440, 900]];
+for (const [width, height] of projectCtaViewports) for (const theme of ['light', 'dark']) for (const scale of [100, 200]) {
+  test.describe(`project CTA viewport ${width}x${height} at ${scale}% in ${theme}`, () => {
+    test.use({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, reducedMotion: 'reduce' });
+    test.skip(({ browserName }) => browserName !== 'chromium', 'Chromium comparison matrix with mobile contexts');
+    test('each Details and Request label stays on one line with its icon', async ({ page }) => {
+      await page.addInitScript(t => {
+        localStorage.setItem('theme', t);
+        localStorage.setItem('analyticsConsent', 'rejected');
+      }, theme);
+      await page.route(/formspree\.io|googletagmanager\.com|google-analytics\.com|soundcloud\.com|spotify\.com/, route => route.abort());
+      await page.goto('/');
+      await page.evaluate(async size => {
+        document.documentElement.style.fontSize = `${size}%`;
+        await document.fonts.ready;
+      }, scale);
+      const triggers = page.getByRole('button', { name: 'View Full Project Details', exact: true });
+      await expect(triggers).toHaveCount(3);
+      const inspect = button => button.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const tail = el.querySelector('.project-cta-tail');
+        const svg = tail?.querySelector('svg')?.getBoundingClientRect();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const labels = [];
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!text.textContent.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          labels.push(...[...range.getClientRects()].filter(rect => rect.width > 0));
+        }
+        return {
+          lines: new Set(labels.map(rect => Math.round(rect.top))).size,
+          contained: labels.length > 0 && [svg, ...labels].every(rect => rect && rect.width > 0 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5),
+          iconWithLastWord: !!svg && !!labels.at(-1) && svg.left >= labels.at(-1).right - 0.5 && svg.top < labels.at(-1).bottom && svg.bottom > labels.at(-1).top,
+        };
+      });
+      for (const [i, trigger] of (await triggers.all()).entries()) {
+        expect(await inspect(trigger), `Details button ${i + 1}`).toEqual({ lines: 1, contained: true, iconWithLastWord: true });
+        await trigger.click();
+        const request = page.getByRole('dialog').getByRole('button', { name: 'Request Score / Materials', exact: true });
+        expect(await inspect(request), `Request button ${i + 1}`).toEqual({ lines: 1, contained: true, iconWithLastWord: true });
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+      }
+    });
+  });
+}
+
 test('opens and closes a YouTube modal without playing video', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
