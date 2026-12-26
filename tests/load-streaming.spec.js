@@ -4,35 +4,50 @@ const {once} = require('node:events');
 
 const cases = [
  {
-  route:'/works/', theme:'dark',
+  route:'/works/', theme:'dark', widths:[{width:390},{width:1440}],
   // Finish the opening tag, but stop before the first category label.
-  boundary:/<span class="[^"\n]*rounded-full bg-neutral-800 text-neutral-300 text-\[10px\] font-mono">(?=[^<]+<\/span>)/,
+  boundary:/<span class="[^"\n]*rounded-full bg-neutral-800 text-neutral-300 text-\[10px\] font-mono"(?: data-category-label="[^"]*")?>(?=[^<]+<\/span>|<span>)/,
   splitAfter:true,
   target:'#worksContainer .glass-panel:first-child span.rounded-full',
   pending:async (page, target)=>expect(target).toHaveText(''),
   complete:async (page, target)=>expect(target).toHaveText(/\S/),
-  dimensions:['x','y','height'],
  },
  {
-  route:'/watch/', theme:'light',
+  route:'/watch/', theme:'light', widths:[
+   {width:320}, {width:390}, {width:541}, {width:541,scale:2},
+   {width:640}, {width:768}, {width:768,scale:2},
+   {width:900,height:280}, {width:1023}, {width:1023,scale:2}, {width:1024},
+  ],
   // The last control has yet to arrive, but the first two have painted.
   boundary:/<button id="mobileMenuToggle"/,
   splitAfter:false,
   target:'.site-header-controls',
   pending:async page=>expect(page.locator('#mobileMenuToggle')).toHaveCount(0),
-  complete:async page=>expect(page.locator('#mobileMenuToggle')).toBeVisible(),
-  dimensions:['x','y','width','height'],
+  complete:async (page, _target, width)=>{
+   const button = page.locator('#mobileMenuToggle');
+   if (width < 1024) await expect(button).toBeVisible();
+   else await expect(button).toBeHidden();
+  },
+  earlierControls:['#themeToggleBtn','#ambientSoundBtn'],
  },
 ];
 
-for (const {route,theme,boundary,splitAfter,target,pending,complete,dimensions} of cases) {
- test(`streamed ${route} keeps early mobile content in place`,async ({page,request,baseURL,browserName})=>{
+for (const {route,theme,boundary,splitAfter,target,pending,complete,widths,earlierControls=[]} of cases) {
+ for (const {width,height=900,scale=1} of widths) {
+ test(`streamed ${route} keeps early content in place at ${width}x${height} ${scale*100}%`,async ({page,request,baseURL,browserName})=>{
   test.skip(browserName !== 'chromium','Tests a Chromium incremental paint before the document ends.');
-  await page.setViewportSize({width:390,height:900});
-  await page.addInitScript(theme=>{
+  await page.setViewportSize({width,height});
+  await page.addInitScript(({theme,scale})=>{
    localStorage.setItem('theme',theme);
    localStorage.setItem('analyticsConsent','rejected');
-  },theme);
+   if (scale !== 1) {
+    const size = ()=>{document.documentElement.style.fontSize = `${scale*100}%`;};
+    if (document.documentElement) size();
+    else new MutationObserver((_records, observer)=>{
+     if (document.documentElement) { size(); observer.disconnect(); }
+    }).observe(document,{childList:true});
+   }
+  },{theme,scale});
   // These cases isolate parsing from font delivery. The separate late-font
   // suite continues to exercise a real, delayed webfont.
   await page.route('https://fonts.googleapis.com/**',r=>r.abort());
@@ -68,12 +83,17 @@ for (const {route,theme,boundary,splitAfter,target,pending,complete,dimensions} 
    await expect(affected).toBeVisible();
    await pending(page,affected);
    await page.waitForFunction(()=>performance.getEntriesByName('first-contentful-paint').length > 0);
-   const before = await affected.boundingBox();
+   const subjects = [target,...earlierControls];
+   const bounds = ()=>Promise.all(subjects.map(selector=>page.locator(selector).first().boundingBox()));
+   const before = await bounds();
    finish();
    await page.waitForLoadState('domcontentloaded');
-   await complete(page,affected);
-   const after = await affected.boundingBox();
-   for (const dimension of dimensions) expect(after[dimension],`${target} ${dimension} must not move`).toBe(before[dimension]);
+   await complete(page,affected,width);
+   const after = await bounds();
+   for (const [i, selector] of subjects.entries()) {
+    expect(before[i],`${selector} must have a painted box before the remainder`).not.toBeNull();
+    expect(after[i],`${selector} box must not move or resize`).toEqual(before[i]);
+   }
   } finally {
    finish();
    await new Promise(resolve=>{
@@ -82,4 +102,5 @@ for (const {route,theme,boundary,splitAfter,target,pending,complete,dimensions} 
    });
   }
  });
+ }
 }
