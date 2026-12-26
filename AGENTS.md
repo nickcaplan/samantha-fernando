@@ -1,5 +1,7 @@
 # Samantha Fernando Site
 
+Use the [shared QA and release checklist](https://github.com/nickcaplan/site-qa/blob/main/qa/README.md) alongside this repository's own checks.
+
 ## GitHub Pages
 
 - Repository: https://github.com/nickcaplan/samantha-fernando
