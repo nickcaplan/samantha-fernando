@@ -490,7 +490,11 @@
             transform: translateY(-25%) rotate(45deg);
         }
         .inquiry-trigger[aria-expanded="true"]::after { transform: translateY(25%) rotate(225deg); }
-        .inquiry-trigger:is(:focus-visible, [aria-expanded="true"]) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+        .inquiry-trigger:focus { outline: none; }
+        /* The open chevron and checked value already indicate pointer selection. */
+        .inquiry-trigger:focus:is(:focus-visible, [data-inquiry-input="keyboard"]):not([data-inquiry-input="pointer"]) {
+            outline: 2px solid var(--color-focus); outline-offset: 2px;
+        }
         .inquiry-menu {
             position: absolute; inset: calc(100% + .4rem) 0 auto; z-index: 20;
             max-height: min(55dvh, var(--inquiry-menu-room, 55dvh)); overflow-y: auto; overscroll-behavior: contain;
@@ -509,7 +513,9 @@
             border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
         }
         .inquiry-option:hover { background: var(--color-page); }
-        .inquiry-option.is-active { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+        /* Virtual option focus follows the keyboard focus of the trigger. */
+        .inquiry-trigger:focus:is(:focus-visible, [data-inquiry-input="keyboard"]):not([data-inquiry-input="pointer"])
+            + .inquiry-menu .inquiry-option.is-active { outline: 2px solid var(--color-focus); outline-offset: -2px; }
         @media (max-width: 480px) {
             /* Keep words intact when rem-based spacing doubles with enlarged text. */
             #tab-contact .glass-panel { padding-inline: min(1.5rem, 6vw); }
@@ -3685,6 +3691,9 @@
             trigger.id = 'contactInquiryToggle';
             trigger.type = 'button';
             trigger.className = `${select.className} inquiry-trigger`;
+            // The enhanced control has its own keyboard ring. Leave the native
+            // select's focus border on the no-JavaScript fallback only.
+            trigger.classList.remove('focus:border-amber-600');
             trigger.setAttribute('role', 'combobox');
             trigger.setAttribute('aria-labelledby', label.id);
             trigger.setAttribute('aria-expanded', 'false');
@@ -3754,18 +3763,37 @@
                 }
                 close();
             }
-            trigger.addEventListener('click', () => list.hidden ? open() : close());
+            // Browsers can retain :focus-visible after a click on the focused
+            // trigger, or not restore it when arrows start in a pointer-open menu.
+            // Mark actual pointer activations only. Clicking blank space must
+            // not suppress a later keyboard arrival on the trigger.
+            const markPointer = event => {
+                if (event.detail > 0 || event.pointerType) trigger.dataset.inquiryInput = 'pointer';
+            };
+            label.addEventListener('click', markPointer);
+            trigger.addEventListener('click', event => {
+                markPointer(event);
+                if (list.hidden) open();
+                else close();
+            });
             trigger.addEventListener('focusout', event => {
+                delete trigger.dataset.inquiryInput;
                 if (event.relatedTarget) close();
             });
             list.addEventListener('mousedown', event => event.preventDefault());
             list.addEventListener('click', event => {
                 const index = options.indexOf(event.target.closest('[role="option"]'));
-                if (index !== -1) choose(index);
+                if (index !== -1) {
+                    markPointer(event);
+                    choose(index);
+                }
             });
             trigger.addEventListener('keydown', event => {
                 const { key } = event;
                 if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+                if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Escape', 'Enter', ' '].includes(key) || key.length === 1 && key.trim()) {
+                    trigger.dataset.inquiryInput = 'keyboard';
+                }
                 if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
                     event.preventDefault();
                     const index = key === 'Home' ? 0 : key === 'End' ? options.length - 1

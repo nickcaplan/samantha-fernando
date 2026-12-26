@@ -179,3 +179,100 @@ for (const height of [480, 540]) {
     await expect(trigger).toHaveText(general);
   });
 }
+
+// The trigger retains DOM focus while the keyboard moves the active option.
+// Use real pointer and keyboard input, then inspect the authored outline.
+const outlineStyle = control => control.evaluate(node => getComputedStyle(node).outlineStyle);
+for (const input of ['mouse', 'touch']) {
+  test(`keeps inquiry selection visible without ${input} outlines${input === 'touch' ? ' @mobile' : ''}`, async ({ page }) => {
+    await page.setViewportSize({ width: input === 'touch' ? 390 : 1440, height: 900 });
+    const trigger = await openContact(page, 'dark');
+    const settledBorder = () => trigger.evaluate(async button => {
+      await new Promise(requestAnimationFrame);
+      await Promise.all(button.getAnimations().map(animation => animation.finished));
+      return getComputedStyle(button).borderTopColor;
+    });
+    const restBorder = await settledBorder();
+    const list = page.getByRole('listbox', { name: inquiryName });
+    const selected = list.getByRole('option', { name: score, selected: true });
+    const next = list.getByRole('option', { name: commission });
+    const point = target => input === 'touch' ? target.tap() : target.click();
+
+    await point(trigger);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(selected).toBeVisible();
+    expect(await Promise.all([trigger, selected].map(outlineStyle))).toEqual(['none', 'none']);
+
+    // Starting keyboard navigation in a pointer-opened menu reveals the active row.
+    await page.keyboard.press('ArrowDown');
+    await expect(trigger).toHaveAttribute('aria-activedescendant', await next.getAttribute('id'));
+    expect(await outlineStyle(next)).toBe('solid');
+    expect(await outlineStyle(selected)).toBe('none');
+
+    await point(next);
+    await expect(trigger).toHaveText(commission);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(await outlineStyle(trigger)).toBe('none');
+    expect(await settledBorder()).toBe(restBorder);
+    await point(page.getByText(inquiryName, { exact: true }));
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(await outlineStyle(trigger)).toBe('none');
+    expect(await outlineStyle(list.getByRole('option', { name: commission, selected: true }))).toBe('none');
+  });
+}
+
+test('shows real Tab focus and distinguishes the active inquiry from the checked row', async ({ page }) => {
+  const trigger = await openContact(page, 'dark');
+  const email = page.getByLabel('Email Address');
+  const message = page.getByLabel('Message *');
+  const list = page.getByRole('listbox', { name: inquiryName });
+  await email.click();
+  await expect(email).toBeFocused();
+  await page.keyboard.type('qa@example.test');
+  await expect(email).toHaveValue('qa@example.test');
+  await page.keyboard.press('Tab');
+  await expect(trigger).toBeFocused();
+  expect(await outlineStyle(trigger)).toBe('solid');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowDown');
+  const active = list.getByRole('option', { name: commission, selected: false });
+  const selected = list.getByRole('option', { name: score, selected: true });
+  await expect(trigger).toHaveAttribute('aria-activedescendant', await active.getAttribute('id'));
+  expect(await outlineStyle(trigger)).toBe('solid');
+  expect(await outlineStyle(active)).toBe('solid');
+  expect(await outlineStyle(selected)).toBe('none');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(list).toBeHidden();
+  expect(await outlineStyle(trigger)).toBe('solid');
+  await page.keyboard.press('Tab');
+  await expect(message).toBeFocused();
+  await page.keyboard.type('Test only');
+  await expect(message).toHaveValue('Test only');
+});
+
+test('keeps Tab focus after clicking the blank gap under the inquiry label', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const trigger = await openContact(page);
+  const label = page.getByText(inquiryName, { exact: true });
+  await expect(trigger).not.toBeFocused();
+  const gap = await trigger.evaluate((button, labelId) => {
+    const label = document.getElementById(labelId).getBoundingClientRect();
+    const bounds = button.getBoundingClientRect();
+    const point = { x: bounds.left + bounds.width / 2, y: (label.bottom + bounds.top) / 2 };
+    if (label.bottom >= bounds.top || document.elementFromPoint(point.x, point.y) !== button.parentElement) {
+      throw new Error('Expected to hit the blank gap inside the inquiry wrapper');
+    }
+    return point;
+  }, await label.getAttribute('id'));
+  await page.mouse.click(gap.x, gap.y);
+  await expect(trigger).not.toBeFocused();
+  // The browser keeps the sequential focus starting point near the click. Engines
+  // can choose different starting points, so Tab normally rather than calling focus().
+  for (let step = 0; step < 24 && !(await trigger.evaluate(button => button === document.activeElement)); step++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(await outlineStyle(trigger)).toBe('solid');
+});
