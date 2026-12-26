@@ -465,6 +465,9 @@
         .works-search-hint-short { position: absolute; left: 2.25rem; right: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none; white-space: nowrap; overflow: hidden; font-size: 0.75rem; line-height: 1rem; color: #737373; }
         .light-mode .works-search-hint-short { color: #6d7570; }
         .works-catalogue { display: grid; gap: 1rem; }
+        /* A streamed badge may reach the browser before its label. Reserve
+           the label's first line so the flex row does not move a painted badge. */
+        .work-category-badge { min-block-size: calc(1lh + .25rem); }
         .instrumentation-menu { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 20; width: 100%; min-width: 15rem; padding: 0.35rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0.75rem; background: #1a1a1a; box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.32); }
         .instrumentation-menu.hidden { display: none; }
         .instrumentation-option { display: flex; width: 100%; min-height: 2.25rem; align-items: center; gap: 0.55rem; padding: 0.45rem 0.6rem; border-radius: 0.5rem; color: #d4d4d4; font-size: 0.75rem; text-align: left; }
@@ -1222,6 +1225,16 @@
             .works-filter-divider { margin: 0 -0.25rem; }
         }
         @media (max-width: 540px) {
+            /* Reserve all three compact control slots before the last button
+               arrives in streamed HTML. Preserve the existing tap size and gap. */
+            .site-header-controls {
+                display: grid;
+                grid-template-columns: repeat(3, var(--phone-target-size));
+            }
+            header .site-header-controls > :not([hidden]) ~ :not([hidden]) { margin-inline: 0; }
+            .site-header-controls #themeToggleBtn { grid-column: 1; }
+            .site-header-controls #ambientSoundBtn { grid-column: 2; }
+            .site-header-controls #mobileMenuToggle { grid-column: 3; }
             #ambientSoundBtn {
                 width: var(--phone-target-size);
                 padding: 0;
@@ -1231,6 +1244,10 @@
             .works-filter-toolbar { grid-template-columns: 1fr; gap: 0.55rem; }
             #tab-works #worksSearchInput { padding-top: 0.65rem; padding-bottom: 0.65rem; font-size: 0.8rem; }
             #tab-works .works-search-hint-short { font-size: 0.8rem; }
+        }
+
+        @media (360px <= width <= 540px) {
+            header > div:first-child > .site-header-controls { column-gap: calc(.15rem + .5rem); }
         }
 
         /* Keep sibling display headings consistent and whole with enlarged phone text. */
@@ -1435,7 +1452,7 @@
         }
     </script>
     <noscript><style>
-        #mobileMenuToggle, #themeToggleBtn, #mobilePreviewBtn, #ambientSoundBtn, #manageAnalyticsCookies { display: none !important; }
+        #mobileMenuToggle, #themeToggleBtn, #mobilePreviewBtn, #ambientSoundBtn, #manageAnalyticsCookies, .site-header-controls { display: none !important; }
         @media (max-width: 1023px) { #mobileMenu { display: block !important; } }
     </style></noscript>
     <section id="cookieConsentBanner" class="hidden fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-2xl rounded-2xl border border-neutral-700 bg-neutral-950 p-5 shadow-2xl" aria-label="Analytics cookie choice">
