@@ -4,7 +4,7 @@ name: Preview gate
 # `preview-asked-by-nick` label is also present. Add that label only when Nick has
 # asked for a preview. Trusted base code only: never check out pull-request code.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, reopened, labeled, unlabeled, edited, synchronize]
 permissions:
