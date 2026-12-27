@@ -146,9 +146,13 @@ test('reopening the choice from Cookie preferences lifts the soundbar again', as
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/privacy/');
   await page.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(page.locator('#cookieConsentBanner')).toBeHidden();
   await revealSoundbar(page);
-  const before = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--consent-banner-offset').trim());
-  expect(before).toBe('0px');
+  // The offset resets from the banner's ResizeObserver, not from the click, so
+  // it settles a frame or two later. Poll for the settled value: reading it
+  // straight after the click raced the observer and failed on a loaded CI
+  // runner (chromium, 168px against 0px) while the same code passed elsewhere.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--consent-banner-offset').trim())).toBe('0px');
   await page.locator('#manageAnalyticsCookies').click();
   await expectClearOfBanner(page);
   await page.keyboard.press('Escape');
