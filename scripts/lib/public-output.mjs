@@ -4,7 +4,7 @@ import {routes, notFoundPage} from './pages.mjs'
 
 export const publicPages = [...routes.map(route => route.path === '/' ? 'index.html' : `${route.path.slice(1)}index.html`), notFoundPage.path.slice(1)]
 export async function assertPublicOutput(directory, {testFontFixtures = false} = {}) {
-  const allowed = new Set([...publicPages, 'CNAME', 'robots.txt', 'sitemap.xml'])
+  const allowed = new Set([...publicPages, 'CNAME', 'robots.txt', 'sitemap.xml', 'llms.txt'])
   async function inspect(relative = '') {
     for (const entry of await readdir(resolve(directory, relative), {withFileTypes: true})) {
       const name = relative + entry.name
