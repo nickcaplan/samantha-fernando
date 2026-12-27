@@ -40,7 +40,7 @@ test('renders the structure of the committed Biography fallback', () => {
     'aspect-[4/5] object-cover object-center',
     'glass-panel p-6 rounded-2xl border border-neutral-800 space-y-6',
     'Education &amp; Fellowship',
-    'Discuss a commission or performance <span aria-hidden="true">→</span>',
+    'Discuss a commission or performance <span class="bio-contact-arrow" aria-hidden="true">',
   ]) {
     assert.ok(normalise(fallback).includes(normalise(fragment)), `fallback has ${fragment}`)
     assert.ok(normalise(out).includes(normalise(fragment)), `output has ${fragment}`)

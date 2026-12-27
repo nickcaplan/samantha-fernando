@@ -9,9 +9,9 @@
         const related = item => works.find(work => work.id === item.workId);
         const action = item => {
             const index = media.indexOf(item);
-            if (item.type === 'watch') return `<button type="button" aria-label="Watch ${escape(item.title)}" data-media-index="${index}" class="work-media-action"><i class="fa-solid fa-play text-[10px]" aria-hidden="true"></i> ${escape(item.actionLabel || 'Watch')}</button>`;
+            if (item.type === 'watch') return `<button type="button" aria-label="Watch ${escape(item.title)}" data-media-index="${index}" class="work-media-action">${escape(item.actionLabel || 'Watch')} <i class="fa-solid fa-play text-[11px]" aria-hidden="true"></i></button>`;
             const attribute = item.provider === 'spotify' ? 'data-spotify-track' : 'data-track';
-            return `<button type="button" ${attribute}="${escape(item.id)}" data-media-index="${index}" class="work-media-action"><i class="fa-solid fa-play text-[10px]" aria-hidden="true"></i> ${item.provider === 'spotify' ? 'Preview' : 'Listen'}</button>`;
+            return `<button type="button" ${attribute}="${escape(item.id)}" data-media-index="${index}" class="work-media-action">${item.provider === 'spotify' ? 'Preview' : 'Listen'} <i class="fa-solid fa-play text-[11px]" aria-hidden="true"></i></button>`;
         };
         const items = (view === 'all' ? works : media.filter(item => item.type === view)).filter(item => {
             const work = view === 'all' ? item : related(item);

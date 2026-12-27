@@ -879,7 +879,9 @@
             gap: 0.85rem;
             width: 100%;
             min-height: 3.5rem;
-            padding: 0.55rem 0;
+            /* The label starts where the old leading icon sat, so the row keeps
+               its inset now that the icon has moved out of the label's way. */
+            padding: 0.55rem 0 0.55rem 2.6rem;
             border-bottom: 1px solid rgba(216, 212, 202, 0.2);
             color: #d8d4ca;
             font-size: 0.9rem;
@@ -1026,6 +1028,8 @@
             font-size: 0.9rem;
             transition: transform 180ms ease;
         }
+        .bio-contact-cta .bio-contact-arrow { display: inline-flex; align-items: center; }
+        .bio-contact-cta .bio-contact-arrow svg { display: block; }
         .featured-credits { padding-top: 0.875rem; border-top: 1px solid rgb(64 64 64 / 0.8); }
         .bio-contact-cta:hover { color: #ffffff; }
         .bio-contact-cta:hover span,
@@ -1656,9 +1660,9 @@
                     <h1 class="text-3xl sm:text-5xl font-serif font-light text-neutral-100 leading-tight">Samantha Fernando <span class="block text-xl sm:text-3xl mt-1">British Composer</span></h1>
                     <p class="text-xl sm:text-3xl font-serif-italic font-light text-neutral-200 leading-tight">"Creating a space in sound that an audience can enter and inhabit."</p>
                     <div class="hero-actions py-1">
-                        <a href="/listen/" aria-label="Listen"><i class="hero-action-icon fa-solid fa-headphones" aria-hidden="true"></i><span>Listen</span><span class="hero-action-arrow" aria-hidden="true"><svg viewBox="0 0 32 16"><path d="M1 8h25M20 2l6 6-6 6"></path></svg></span></a>
-                        <a href="/works/" aria-label="Explore works"><i class="hero-action-icon fa-solid fa-music" aria-hidden="true"></i><span>Explore works</span><span class="hero-action-arrow" aria-hidden="true"><svg viewBox="0 0 32 16"><path d="M1 8h25M20 2l6 6-6 6"></path></svg></span></a>
-                        <a href="/contact/" aria-label="Get in touch"><i class="hero-action-icon fa-regular fa-envelope" aria-hidden="true"></i><span>Get in touch</span><span class="hero-action-arrow" aria-hidden="true"><svg viewBox="0 0 32 16"><path d="M1 8h25M20 2l6 6-6 6"></path></svg></span></a>
+                        <a href="/listen/" aria-label="Listen"><span>Listen</span><span class="hero-action-arrow" aria-hidden="true"><svg viewBox="0 0 32 16"><path d="M1 8h25M20 2l6 6-6 6"></path></svg></span></a>
+                        <a href="/works/" aria-label="Explore works"><span>Explore works</span><span class="hero-action-arrow" aria-hidden="true"><svg viewBox="0 0 32 16"><path d="M1 8h25M20 2l6 6-6 6"></path></svg></span></a>
+                        <a href="/contact/" aria-label="Get in touch"><span>Get in touch</span><span class="hero-action-arrow" aria-hidden="true"><svg viewBox="0 0 32 16"><path d="M1 8h25M20 2l6 6-6 6"></path></svg></span></a>
                     </div>
                     <p class="hero-introduction text-lg text-neutral-300 font-serif-italic font-light leading-relaxed">Samantha Fernando (b. 1984) is a British composer whose work is centred on an exploration of timbre, space, and the unfolding of sound. She is drawn to ideas of landscape, architecture, and place.</p>
                 </div>
@@ -1752,7 +1756,7 @@
                     <p>Samantha has worked with numerous world-leading ensembles including the <strong class="text-neutral-100">Philharmonia Orchestra</strong>, <strong class="text-neutral-100">London Sinfonietta</strong>, <strong class="text-neutral-100">BCMG</strong>, <strong class="text-neutral-100">Riot Ensemble</strong>, <strong class="text-neutral-100">The BBC Singers</strong>, <strong class="text-neutral-100">LOD Muziektheater (Ghent)</strong>, <strong class="text-neutral-100">Silbersee Vocal Ensemble (Amsterdam)</strong> and <strong class="text-neutral-100">The Crossing (USA)</strong>. Her music has been performed at major international festivals including Aldeburgh Music, Huddersfield Contemporary Music Festival, Sounds New, Gaudeamus Muziekweek, York Late Music and the Oxford Lieder Festival.</p>
                     <p>Samantha studied Composition at the Royal Academy of Music and the University of Oxford. She holds a PhD in Composition. She is an Honorary Research Fellow in Composition at Royal Holloway, University of London.</p>
                     <p>In 2021, Samantha saw the opening of <em class="text-amber-300">Current, Rising</em>, a world-first hyper-reality opera experience produced by the Royal Opera House and Figment Productions. Her chamber opera <em class="text-amber-300">glass human</em>, created in collaboration with Melanie Wilson, premiered at Glyndebourne in Autumn 2022. Recent commissions include <em class="text-amber-300">Sound Inhabitants</em> for the London Sinfonietta and <em class="text-amber-300">Wintering</em>, commissioned by Wigmore Hall and performed by Manchester Collective and The Marian Consort.</p>
-                    <a href="/contact/" class="bio-contact-cta">Discuss a commission or performance <span aria-hidden="true">→</span></a>
+                    <a href="/contact/" class="bio-contact-cta">Discuss a commission or performance <span class="bio-contact-arrow" aria-hidden="true"><svg viewBox="0 0 32 16" width="20" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h25M20 2l6 6-6 6"/></svg></span></a>
                 </article>
 
                 <aside class="space-y-6">
@@ -1992,7 +1996,7 @@
                         </div>
 
                         <button id="contactSubmit" type="submit" class="w-full py-3.5 rounded-xl bg-amber-700 hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60 text-white font-medium text-xs tracking-widest uppercase transition-all shadow-lg shadow-amber-900/30 flex items-center justify-center gap-2">
-                            <i class="fa-regular fa-paper-plane"></i> Send Inquiry Message
+                            Send Inquiry Message <i class="fa-regular fa-paper-plane" aria-hidden="true"></i>
                         </button>
 
                         <div id="contactToast" role="status" aria-live="polite" class="hidden p-4 rounded-xl bg-emerald-950/80 border border-emerald-600/40 text-emerald-300 text-xs font-mono text-center">
