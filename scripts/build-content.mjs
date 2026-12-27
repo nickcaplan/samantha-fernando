@@ -6,6 +6,7 @@ import {renderBiography, replaceRegion, validateBiography} from './lib/biography
 import {buildCatalogue, CATALOGUE_QUERY} from './lib/catalogue.mjs'
 import {renderPerformances, buildPerformances, PERFORMANCE_QUERY} from './lib/performances.mjs'
 import {renderPages} from './lib/pages.mjs'
+import {renderLlms} from './lib/llms.mjs'
 import {assertPublicOutput} from './lib/public-output.mjs'
 
 const PROJECT_ID = '9a66iw1t'
@@ -85,6 +86,7 @@ const performanceSnapshot = useFallback ? {html: renderPerformances(performances
 const content = catalogue.html.replace(/<!-- performances:start -->[\s\S]*?<!-- performances:end -->/, () => performanceSnapshot.html)
 if (!performanceSnapshot.usedFallback) console.log('Performances rendered from Sanity.')
 const pages = renderPages(content)
+pages.set('llms.txt', renderLlms())
 for (const [filename, content] of pages) {
   const destination = resolve(outDir, filename)
   await mkdir(resolve(destination, '..'), {recursive: true})
