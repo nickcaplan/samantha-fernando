@@ -148,6 +148,8 @@
             position: fixed;
             inset: calc(-1 * var(--drawer-scroll-top)) 0 auto;
         }
+        /* Two even columns with a fixed mark lane, so every icon starts at the
+           same x and every label starts at the same x, row after row. */
         .mobile-menu-follow {
             display: flex;
             flex-wrap: wrap;
@@ -160,14 +162,26 @@
         }
         .mobile-menu-follow a {
             display: inline-flex;
+            /* Half the drawer as the floor keeps the two columns equal; a label
+               that needs more than that takes the whole row instead of
+               squeezing, and still lines up with the column it lands in. */
             flex: 1 1 max-content;
+            min-inline-size: min(100%, calc(50% - .375rem));
+            max-inline-size: 100%;
             align-items: center;
             gap: .5rem;
-            min-inline-size: min(100%, 40%);
             min-block-size: var(--phone-target-size);
             overflow-wrap: anywhere;
         }
-        .mobile-menu-follow :is(svg, i) { flex: none; }
+        .mobile-menu-follow :is(svg, i) {
+            flex: none;
+            inline-size: 22px;
+            min-inline-size: 22px;
+            max-inline-size: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
         #mobileMenu[data-compact] { padding: 6px 16px max(6px, env(safe-area-inset-bottom)); }
         #mobileMenu[data-compact] .mobile-menu-pages {
             display: flex;
