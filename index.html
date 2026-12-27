@@ -946,34 +946,6 @@
             .project-cta .project-cta-tail svg { width: min(1em, 18px); height: min(1em, 18px); margin-inline-start: min(.5em, 4px); }
         }
         .project-cta-tail svg { display: inline-block; width: 1em; height: 1em; margin-inline-start: .5em; vertical-align: -.125em; }
-        /* Keep the label centred between the left edge and the arrow, with the
-           arrow in a fixed right-hand lane inset from the curved edge, so the
-           tap target never crowds the corner (Nick, 27 Dec 2026). */
-        .project-cta {
-            position: relative;
-            /* Fixed px lane: rem padding would grow with enlarged text and
-               force the label onto a second line in the desktop cards. */
-            padding-inline: 12px 44px;
-        }
-        .project-cta .project-cta-tail svg {
-            position: absolute;
-            inset-inline-end: 1rem;
-            top: 50%;
-            translate: 0 -50%;
-            margin: 0;
-        }
-        /* When the card is too narrow for the label plus a right-hand lane,
-           keep the arrow inline so the text never runs under it. */
-        @container featured-projects (max-width: 16rem) {
-            /* Narrow card: no lane, arrow inline, and allow a wrap rather than
-               a 2px horizontal scroll when text is enlarged. */
-            #featured-projects .project-cta { padding-inline: 0; white-space: normal; }
-            #featured-projects .project-cta .project-cta-tail svg { position: static; translate: none; margin-inline-start: .5em; }
-        }
-        @container project-dialog (max-width: 16rem) {
-            #modalContent .project-cta { padding-inline: 0; white-space: normal; }
-            #modalContent .project-cta .project-cta-tail svg { position: static; translate: none; margin-inline-start: .5em; }
-        }
         /* At sizes beyond the supported stress viewport, wrap rather than clip the label. */
         @container featured-projects (max-width: 8.75rem) {
             #featured-projects .project-cta { white-space: normal; }
