@@ -876,12 +876,13 @@
         .hero-actions :is(button, a) {
             display: flex;
             align-items: center;
-            gap: 0.85rem;
+            /* Rule B: label and arrow centre together, the arrow sitting a
+               small gap after the words rather than at the far edge. */
+            justify-content: center;
+            gap: 0.5rem;
             width: 100%;
             min-height: 3.5rem;
-            /* The label starts where the old leading icon sat, so the row keeps
-               its inset now that the icon has moved out of the label's way. */
-            padding: 0.55rem 0 0.55rem 2.6rem;
+            padding: 0.55rem 0;
             border-bottom: 1px solid rgba(216, 212, 202, 0.2);
             color: #d8d4ca;
             font-size: 0.9rem;
@@ -959,7 +960,6 @@
             width: 2.15rem;
             height: 1.5rem;
             place-items: center;
-            margin-left: auto;
             color: currentColor;
         }
         .hero-actions .hero-action-arrow svg {

@@ -9,9 +9,9 @@ const { test, expect } = require('@playwright/test');
 
 const PAGES = (process.env.SITE_URLS || '/,/listen/,/works/,/biography/,/contact/').split(',').filter(Boolean);
 const WIDTHS = (process.env.SITE_WIDTHS || '390,1440').split(',').map(Number);
-// The hero pills are full-width rows whose arrow sits at the far edge, which
-// Nick's rule exempts, as are the filter-menu options.
-const ALLOW = (process.env.SITE_ALLOW || 'Listen,Explore works,Get in touch,Instrumentation: All,Solo & Chamber,Large Ensemble,Vocal & Choral,Opera & Stage,Orchestral').split(',').filter(Boolean);
+// The filter menu's options carry a leading tick as the selected-item marker,
+// and its trigger carries a chevron: both are menu affordances, not button icons.
+const ALLOW = (process.env.SITE_ALLOW || 'Instrumentation: All,Solo & Chamber,Large Ensemble,Vocal & Choral,Opera & Stage,Orchestral').split(',').filter(Boolean);
 const GLYPHS = '→←↑↓↗↘›‹»«✓✔⌄⌃';
 const MAX_GAP = Number(process.env.SITE_MAX_ICON_GAP || 16);   // px, "normal small gap"
 const MAX_OFFSET = Number(process.env.SITE_MAX_GROUP_OFFSET || 2); // px, group vs button centre
