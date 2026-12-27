@@ -90,6 +90,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=optional" rel="stylesheet">
     
     <style>
+        /* Reserve a classic scrollbar from the first paint. Without it the
+           scrollbar that appears once the page grows tall narrows WebKit's
+           media-query width by its own width, so a page streamed at 768px
+           restyles the header after first paint. Same reason as the drawer
+           gutter below. */
+        html { overflow-y: scroll; }
+
         body {
             --color-page: #0d0d0d;
             --color-text: #e5e5e5;
