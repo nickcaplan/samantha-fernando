@@ -74,6 +74,10 @@ export function renderPages(source) {
       .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">${safeJson({'@context': 'https://schema.org', '@graph': graph})}</script>`)
       .replace(/\b(src|href)="assets\//g, '$1="/assets/')
     if (route.tab !== 'home') html = html.replace(/\s*<link rel="preload" as="image"[^>]*>/, '')
+    // The active catalogue view is a build-time fact. Keying the phone Listen
+    // layout on :has(#works-view-listen[aria-pressed="true"]) made it depend on
+    // a button parsed after the heading, so streamed documents reflowed.
+    if (route.tab === 'works') html = html.replace('<body class="', `<body class="view-${route.view} `)
     if (route === notFoundPage) {
       html = html.replace(/\s*<link rel="canonical"[^>]*>/, '')
         .replace(/\s*<meta property="og:url"[^>]*>/, '')

@@ -4,6 +4,27 @@ const {once} = require('node:events');
 
 const cases = [
  {
+  route:'/listen/', theme:'dark', widths:[{width:390},{width:1440}],
+  // Finish the section heading, but stop before the filter toolbar and the
+  // catalogue cards that follow it.
+  boundary:/<div class="works-filter-groups">/,
+  splitAfter:false,
+  target:'#worksHeading',
+  pending:async page=>expect(page.locator('#worksContainer .glass-panel')).toHaveCount(0),
+  complete:async page=>expect(page.locator('#worksContainer .glass-panel').first()).toBeVisible(),
+  earlierControls:['header','.site-header-controls'],
+ },
+ {
+  route:'/', theme:'light', widths:[{width:390},{width:1440}],
+  // Finish the hero, but stop before the performances sections that follow it.
+  boundary:/<section id="performances"/,
+  splitAfter:false,
+  target:'#tab-home h1',
+  pending:async page=>expect(page.locator('#performances-title')).toHaveCount(0),
+  complete:async page=>expect(page.locator('#performances-title')).toBeVisible(),
+  earlierControls:['header','.site-header-controls'],
+ },
+ {
   route:'/works/', theme:'dark', widths:[{width:390},{width:1440}],
   // Finish the opening tag, but stop before the first category label.
   boundary:/<span class="[^"\n]*rounded-full bg-neutral-800 text-neutral-300 text-\[10px\] font-mono"(?: data-category-label="[^"]*")?>(?=[^<]+<\/span>|<span>)/,
