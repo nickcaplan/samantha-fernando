@@ -1,5 +1,9 @@
 # Design decisions
 
+## An llms.txt index of the public pages
+
+The site publishes `llms.txt`: a plain-text index of the public pages for language models and other automated readers. It is generated from the route registry in `scripts/lib/pages.mjs`, so every route must carry a summary and a new public page cannot ship unlisted. It lists the eight public routes and the composer's own external profiles, and nothing else; the 404 page and the Studio are excluded. `scripts/lib/public-output.mjs` allows it in the published artifact alongside `robots.txt` and `sitemap.xml`. Keep it to public pages: never add a path that is not linked from the site.
+
 ## Phone display headings
 
 Proposal for review: use one smaller phone display-heading treatment across Featured, Works, Listen, Watch, Writing, Contact and Privacy. Keep uppercase Cinzel and reduce the size and tracking together so current words fit narrow columns when visitors enlarge text. Text sizing remains relative to the visitor's root size; tablet and desktop are unchanged.

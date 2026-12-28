@@ -113,15 +113,22 @@ test('exposes canonical metadata and structured data for search', async ({ page 
 });
 
 test('publishes crawl-discovery files', async ({ request }) => {
-  const [robots, sitemap] = await Promise.all([
+  const [robots, sitemap, llms] = await Promise.all([
     request.get('/robots.txt'),
     request.get('/sitemap.xml'),
+    request.get('/llms.txt'),
   ]);
 
   expect(robots.ok()).toBe(true);
   expect(await robots.text()).toMatch(/Sitemap: https:\/\/www\.samanthafernando\.com\/sitemap\.xml/);
   expect(sitemap.ok()).toBe(true);
   expect(await sitemap.text()).toMatch(/<loc>https:\/\/www\.samanthafernando\.com\/<\/loc>/);
+  expect(llms.ok()).toBe(true);
+  const llmsText = await llms.text();
+  expect(llmsText).toMatch(/^# Samantha Fernando\n/);
+  for (const path of ['/', '/biography/', '/works/', '/listen/', '/watch/', '/writing/', '/contact/', '/privacy/']) {
+    expect(llmsText).toContain(`https://www.samanthafernando.com${path})`);
+  }
 });
 
 test('navigation opens the Listen and Watch catalogue views', async ({ page }) => {
