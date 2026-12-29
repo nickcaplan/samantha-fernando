@@ -681,7 +681,8 @@
         /* Preview builds: analytics is treated as declined, so the prompt never
            appears and the Cookie preferences control has nothing to change. */
         html[data-preview-host] #cookieConsentBanner,
-        html[data-preview-host] #manageAnalyticsCookies { display: none; }
+        html[data-preview-host] #manageAnalyticsCookies,
+        html[data-preview-host] [data-preview-hide] { display: none; }
         #cookieConsentBanner {
             container: cookie-consent / inline-size;
             max-height: max(0px, calc(100vh - var(--soundbar-offset, 0px) - 1.5rem));
@@ -2034,7 +2035,7 @@
                 </div>
             </section>
 
-            <section class="max-w-3xl space-y-4" id="cookie-settings">
+            <section class="max-w-3xl space-y-4" id="cookie-settings" data-preview-hide>
                 <h3 class="text-sm font-mono uppercase tracking-widest text-amber-400 border-b border-neutral-800 pb-3">Cookie settings</h3>
                 <div class="space-y-6 text-neutral-300 leading-relaxed font-light text-base">
                     <div class="glass-panel p-6 rounded-2xl border border-neutral-800 space-y-4">
@@ -2050,7 +2051,7 @@
                 <div class="space-y-6 text-neutral-300 leading-relaxed font-light text-base">
                     <p>With your permission, this site uses Google Analytics to understand which pages are useful. It is optional and does not load unless you accept.</p>
                     <p>If you accept, Google Analytics helps Samantha understand aggregate visits, pages viewed, referral sources, device and browser categories, and approximate location. It may set cookies or use similar storage after you accept.</p>
-                    <p>If you reject, Google Analytics is not loaded. Your choice is saved in your browser&#8217;s local storage so that you are not asked again. If you later reject after accepting, analytics is turned off and its cookies are deleted. You can change your choice at any time using the Cookie preferences button above.</p>
+                    <p>If you reject, Google Analytics is not loaded. Your choice is saved in your browser&#8217;s local storage so that you are not asked again. If you later reject after accepting, analytics is turned off and its cookies are deleted. <span data-preview-hide>You can change your choice at any time using the Cookie preferences button above.</span></p>
                     <p>Google Analytics is provided by Google. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline decoration-[rgb(120,120,120)] underline-offset-2">Read Google&#8217;s privacy policy&nbsp;&#8599;</a> (opens in a new tab).</p>
                 </div>
             </section>
@@ -2065,7 +2066,7 @@
             <section class="max-w-3xl space-y-4">
                 <h3 class="text-sm font-mono uppercase tracking-widest text-amber-400 border-b border-neutral-800 pb-3">Your choices</h3>
                 <div class="space-y-6 text-neutral-300 leading-relaxed font-light text-base">
-                    <p>You can accept, reject or change analytics cookies at any time using Cookie preferences above. For questions about information connected to an enquiry, use the <a href="/contact/" class="underline decoration-[rgb(120,120,120)] underline-offset-2">contact form</a>.</p>
+                    <p><span data-preview-hide>You can accept, reject or change analytics cookies at any time using Cookie preferences above.</span> For questions about information connected to an enquiry, use the <a href="/contact/" class="underline decoration-[rgb(120,120,120)] underline-offset-2">contact form</a>.</p>
                 </div>
             </section>
         </section>

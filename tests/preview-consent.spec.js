@@ -47,15 +47,23 @@ test('a saved Accept on a preview host still loads nothing, and the Cookie prefe
   await page.goto(`https://${previewHost}/privacy/`);
   await expect(page.locator('#cookieConsentBanner')).toBeHidden();
   await expect(page.locator('#manageAnalyticsCookies')).toBeHidden();
+  // The whole Cookie settings block goes: heading, instructions, control and fallback.
+  await expect(page.locator('#cookie-settings')).toBeHidden();
+  // The privacy copy that points at the control goes with it: innerText, so
+  // hidden copy is measured by what a reader can see.
+  expect(await page.locator('#tab-privacy').innerText()).not.toContain('Cookie preferences');
   expect(await page.evaluate(() => 'gtag' in window)).toBe(false);
   expect(requests).toEqual([]);
 });
 
-test('the live site still asks, and loads nothing before a choice', async ({ page }) => {
+test('the live site still asks, and keeps the copy that points at the control', async ({ page }) => {
   const requests = await analyticsRequests(page);
-  await page.goto('/');
+  await page.goto('/privacy/');
   expect(await page.evaluate(() => document.documentElement.dataset.previewHost)).toBeUndefined();
   await expect(page.locator('#cookieConsentBanner')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept', exact: true })).toBeVisible();
+  await expect(page.locator('#manageAnalyticsCookies')).toBeVisible();
+  await expect(page.locator('#cookie-settings')).toBeVisible();
+  expect(await page.locator('#tab-privacy').innerText()).toContain('Cookie preferences');
   expect(requests).toEqual([]);
 });
