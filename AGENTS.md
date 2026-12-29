@@ -178,3 +178,17 @@ Four further standing prompts keep the site healthy between merges. Suggested ca
 - Link and content: check event dates, that SoundCloud, Spotify and YouTube embeds still resolve and that the biography matches the Sanity source; the contact form is link-checked but never submitted.
 - Dependency and security: public repo; confirm no Sanity tokens or Formspree details beyond the public endpoint appear in committed files, and check the publish webhook secret handling in docs/sanity.md stays accurate.
 - Page speed: the catalogue pages load many embeds; verify players are deferred and measure the heaviest catalogue page, not only the homepage.
+
+## Merging: QA and code review verdicts
+
+A pull request merges only when the current commit carries a QA pass and an independent code review pass. Each is a pull request comment whose first two lines are exactly (no quoting, list marker or indentation):
+
+    Verdict: QA PASS
+    Head: <the full 40-character commit SHA>
+
+Use a verdict line of CODE REVIEW PASS for the review. Write HOLD instead of PASS to block. The SHA must be the current head of the pull request, so any new commit needs both verdicts again. Only the newest verdict for each role counts, so post a fresh comment rather than editing an old one, and a later HOLD blocks again. Verdicts from any account other than the repository owner are ignored. Post each verdict as its own comment. A comment carrying both a QA line and a CODE REVIEW line registers only the QA one.
+
+
+The gate catches a skipped, stale or missing verdict. It cannot prove who wrote one: verdicts post through the repository owner's account, and a commit date can be backdated.
+
+The workflow .github/workflows/verdict-gate.yml reports this as the QA + code review status, which branch protection requires. Never merge past it, and never weaken it without Nick's explicit instruction.
