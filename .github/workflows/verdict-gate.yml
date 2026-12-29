@@ -66,12 +66,10 @@ jobs:
             const { data: headCommit } = await github.rest.repos.getCommit({ owner, repo, ref: head });
             const headTime = Date.parse(headCommit.commit.committer.date);
 
-            // The verdict is the comment's first line and the head its second line, so a
-            // quoted example further down the comment cannot count.
-            const plain = (line) =>
-              line.replace(/\r/g, '').trim().replace(/^[>*_\-\s]+/, '').replace(/[*_\s]+$/, '');
-            const verdictLine = /^verdict:\s*(qa|code\s+review)\s+(pass|hold)$/i;
-            const headLine = /^head:\s*([0-9a-f]{40})$/i;
+            // The verdict must be the comment's first line and the head its second line,
+            // with no quoting, list marker or indentation, so a quoted example cannot count.
+            const verdictLine = /^Verdict: (QA|Code review) (PASS|HOLD)$/i;
+            const headLine = /^Head: ([0-9a-f]{40})$/i;
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner, repo, issue_number: number, per_page: 100,
@@ -80,10 +78,10 @@ jobs:
             const latest = {};
             for (const comment of comments) {
               if (!comment.user || comment.user.login !== owner || comment.user.type !== 'User') continue;
-              const lines = (comment.body || '').split('\n');
+              const lines = (comment.body || '').replace(/\r/g, '').split('\n');
               if (lines.length < 2) continue;
-              const verdict = plain(lines[0]).match(verdictLine);
-              const named = plain(lines[1]).match(headLine);
+              const verdict = lines[0].replace(/\s+$/, '').match(verdictLine);
+              const named = lines[1].replace(/\s+$/, '').match(headLine);
               if (!verdict || !named) continue;
               // created_at only: editing an old verdict must not make it newer.
               const at = Date.parse(comment.created_at);
