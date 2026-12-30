@@ -58,7 +58,7 @@ export function renderBiography(doc, {portraitSrc}) {
                         <img src="${esc(portraitSrc)}" alt="" width="${width}" height="${height}" loading="lazy"${objectPosition}>
                     </div>
 ${body}
-                    <a href="/contact/" class="bio-contact-cta">${esc(doc.contactCtaLabel)} <span aria-hidden="true">→</span></a>
+                    <a href="/contact/" class="bio-contact-cta">${esc(doc.contactCtaLabel)} <span class="bio-contact-arrow" aria-hidden="true"><svg viewBox="0 0 32 16" width="20" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h25M20 2l6 6-6 6"/></svg></span></a>
                 </article>
 
                 <aside class="space-y-6">
