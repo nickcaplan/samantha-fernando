@@ -341,6 +341,7 @@ function findingsFor(page, name) {
       let url;
       try { url = new URL(c.href, origin); } catch { continue; }
       if (url.origin === origin) continue;
+      if (page.sameSite.includes(url.origin)) continue;
       if (c.target === '_blank') continue;
       add(`external link "${(c.text || c.label).slice(0, 40)}" opens in the same tab`, { elements: [c.path] });
     }
@@ -446,11 +447,25 @@ async function interactionFindings(page, name, browserPage) {
       try {
         await browserPage.click(trigger.path, { timeout: 2000 });
       } catch { continue; }
-      await browserPage.waitForTimeout(250);
-      const after = await browserPage.evaluate(() => {
-        const marked = document.querySelector('[data-screen-rules-mark]');
-        return marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null;
-      });
+      // A shift can arrive after the click, so sample until the marked element
+      // has stopped moving instead of reading once at a fixed delay: a layout
+      // change that lands late is still a shift, and missing it would pass the rule.
+      let after = null;
+      let previous = null;
+      let steady = 0;
+      // Keep sampling for a minimum window before accepting that nothing moved:
+      // a shift can be scheduled a few hundred milliseconds after the click.
+      for (let sample = 0; sample < 18; sample += 1) {
+        await browserPage.waitForTimeout(100);
+        const top = await browserPage.evaluate(() => {
+          const marked = document.querySelector('[data-screen-rules-mark]');
+          return marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null;
+        });
+        if (top === null) { after = null; break; }
+        after = top;
+        if (top === previous) { steady += 1; if (steady >= 2 && sample >= 8) break; } else { steady = 0; }
+        previous = top;
+      }
       if (before !== null && after !== null && Math.abs(after - before) > 1) {
         add(`opening "${trigger.label.slice(0, 40)}" moved the content ${after - before}px`, { elements: [trigger.path] });
       }
@@ -514,7 +529,7 @@ async function interactionFindings(page, name, browserPage) {
     const slug = (page.route.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root').slice(0, 40);
     const openers = await browserPage.evaluate(() => {
       const out = [];
-      const order = ['[data-item-actions-open]', '[aria-haspopup="dialog"]', '[aria-haspopup="menu"]', '[aria-haspopup]', 'button[aria-expanded]'];
+      const order = ['[data-item-actions-open]', '[aria-haspopup="dialog"]', '[aria-haspopup="menu"]', '[aria-haspopup]', 'button[aria-expanded]', 'details > summary'];
       const seen = new Set();
       const candidates = [];
       for (const sel of order) {
@@ -566,7 +581,7 @@ async function interactionFindings(page, name, browserPage) {
           return r.width > 0 && r.height > 0 ? r : null;
         };
         let el = null;
-        for (const named of ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open']) {
+        for (const named of ['dialog[open]', 'details[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open']) {
           const found = [...document.querySelectorAll(named)].find((n) => size(n));
           if (found) { el = found; break; }
         }
@@ -614,10 +629,23 @@ async function interactionFindings(page, name, browserPage) {
       }
       await browserPage.keyboard.press('Escape').catch(() => {});
       await browserPage.waitForTimeout(120);
-      const stillOpen = await browserPage.evaluate(() => [...document.querySelectorAll('dialog[open]')].some((d) => d.getBoundingClientRect().width > 0));
-      if (stillOpen) {
-        add(`open state of "${opener.label}" did not close with Escape`, { severity: 'advisory', elements: [opener.sel] });
-        await browserPage.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close?.())).catch(() => {});
+      // Escape must dismiss whatever opened, not only a dialog: a menu or
+      // listbox left open covers the page and the next opener is measured through it.
+      const stillOpen = await browserPage.evaluate(() => {
+        const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        const names = ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open'];
+        const open = [];
+        for (const sel of names) {
+          for (const el of document.querySelectorAll(sel)) if (visible(el)) open.push(`${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}`);
+        }
+        return [...new Set(open)];
+      });
+      if (stillOpen.length) {
+        add(`open state of "${opener.label}" did not close with Escape (still open: ${stillOpen.join(', ')})`, { severity: 'advisory', elements: [opener.sel] });
+        await browserPage.evaluate(() => {
+          document.querySelectorAll('dialog[open]').forEach((d) => d.close?.());
+          for (const el of document.querySelectorAll('[role="menu"],[role="dialog"],[role="listbox"],[data-item-actions-panel]')) el.setAttribute('hidden', '');
+        }).catch(() => {});
       }
     }
     await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-open]').forEach((el) => el.removeAttribute('data-screen-rules-open'))).catch(() => {});
@@ -647,6 +675,7 @@ export async function audit(options) {
     browser: browserName = 'chromium',
     executable,
     allow = [],
+    sameSite = [],
     shots = '/tmp/screen-rules-shots',
     log = () => {},
   } = options;
@@ -671,7 +700,7 @@ export async function audit(options) {
           }
           await page.evaluate(() => document.fonts.ready).catch(() => {});
           const data = await page.evaluate(collect);
-          const record = { route, width, url, data, allow, shots, captures };
+          const record = { route, width, url, data, allow, sameSite, shots, captures };
           pages.push({ route, width, title: data.title });
           for (const check of checks) {
             if (INTERACTION_CHECKS.has(check)) continue;
@@ -718,6 +747,7 @@ async function main() {
         browser: { type: 'string', default: 'chromium' },
         executable: { type: 'string' },
         allow: { type: 'string', multiple: true },
+        'same-site': { type: 'string', multiple: true },
         shots: { type: 'string' },
         'fail-on': { type: 'string', default: 'error' },
         json: { type: 'boolean', default: false },
@@ -750,6 +780,7 @@ async function main() {
       browser: parsed.browser,
       executable: parsed.executable,
       allow: parsed.allow || [],
+      sameSite: parsed['same-site'] || [],
       shots: parsed.shots || '/tmp/screen-rules-shots',
       log: parsed.json ? () => {} : (line) => console.log(line),
     });
