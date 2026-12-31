@@ -90,6 +90,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=optional" rel="stylesheet">
     
     <style>
+        /* Reserve a classic scrollbar from the first paint. Without it the
+           scrollbar that appears once the page grows tall narrows WebKit's
+           media-query width by its own width, so a page streamed at 768px
+           restyles the header after first paint. Same reason as the drawer
+           gutter below. */
+        html { overflow-y: scroll; }
+
         body {
             --color-page: #0d0d0d;
             --color-text: #e5e5e5;
@@ -464,10 +471,10 @@
         /* Match the existing secondary text contrast on mobile Listen, including
            the short search hint. Use the same phone cutoff as the track rows. */
         @media (max-width: 720px) {
-            :where(#tab-works:has(#works-view-listen[aria-pressed="true"])) #worksSearchInput::placeholder,
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-search-hint-short { color: #a3a3a3; }
-            .light-mode :where(#tab-works:has(#works-view-listen[aria-pressed="true"])) #worksSearchInput::placeholder { color: #5d655f !important; }
-            .light-mode #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-search-hint-short { color: #5d655f; }
+            body.view-listen #worksSearchInput::placeholder,
+            body.view-listen .works-search-hint-short { color: #a3a3a3; }
+            .light-mode.view-listen #worksSearchInput::placeholder { color: #5d655f !important; }
+            .light-mode.view-listen .works-search-hint-short { color: #5d655f; }
             body:not(.light-mode) .listen-recording span.text-neutral-500 { color: #a3a3a3; }
         }
         /* Short search hint when the full one cannot fit (rem-based, so it follows the text size live). */
@@ -671,6 +678,11 @@
                 .consent-cta-choices button { padding-inline: min(.4rem, 2vw); }
             }
         }
+        /* Preview builds: analytics is treated as declined, so the prompt never
+           appears and the Cookie preferences control has nothing to change. */
+        html[data-preview-host] #cookieConsentBanner,
+        html[data-preview-host] #manageAnalyticsCookies,
+        html[data-preview-host] [data-preview-hide] { display: none; }
         #cookieConsentBanner {
             container: cookie-consent / inline-size;
             max-height: max(0px, calc(100vh - var(--soundbar-offset, 0px) - 1.5rem));
@@ -1347,17 +1359,21 @@
             #tab-writing section article.glass-panel { padding-inline: min(1rem, 5vw); }
         }
         /* Keep phone rows clear of the 768px tablet layout: WebKit can count
-           the scrollbar against the media-query width. Works and Watch keep cards. */
+           the scrollbar against the media-query width. Works and Watch keep cards.
+           Keyed on the build-time view class, not on :has() over the view
+           toggle: the toggle is parsed after this section, so a :has() rule
+           applied late and moved the heading and the top of main once it
+           arrived (the streaming case in tests/load-streaming.spec.js). */
         @media (max-width: 720px) {
-            main:has(#works-view-listen[aria-pressed="true"]) { padding-block-start: 1rem; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) > * + * { margin-top: .5rem !important; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) #worksHeading { line-height: 1.25; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-groups,
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-group,
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-toolbar { gap: .375rem; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) .works-filter-divider { margin-inline: 0; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) :is(#worksSearchInput, #worksInstrumentationToggle, .instrumentation-option) { min-block-size: 44px; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) .instrumentation-menu {
+            body.view-listen main { padding-block-start: 1rem; }
+            body.view-listen #tab-works > * + * { margin-top: .5rem !important; }
+            body.view-listen #tab-works #worksHeading { line-height: 1.25; }
+            body.view-listen #tab-works .works-filter-groups,
+            body.view-listen #tab-works .works-filter-group,
+            body.view-listen #tab-works .works-filter-toolbar { gap: .375rem; }
+            body.view-listen #tab-works .works-filter-divider { margin-inline: 0; }
+            body.view-listen #tab-works :is(#worksSearchInput, #worksInstrumentationToggle, .instrumentation-option) { min-block-size: 44px; }
+            body.view-listen #tab-works .instrumentation-menu {
                 min-inline-size: 0;
                 max-block-size: min(50dvh, 22rem);
                 overflow-y: auto;
@@ -1397,8 +1413,8 @@
         }
         @media (max-width: 360px) {
             /* Leave room for the longer credit when the production font loads. */
-            main:has(#works-view-listen[aria-pressed="true"]) { padding-block-start: .5rem; }
-            #tab-works:has(#works-view-listen[aria-pressed="true"]) > #worksContainer { margin-top: .25rem !important; }
+            body.view-listen main { padding-block-start: .5rem; }
+            body.view-listen #tab-works > #worksContainer { margin-top: .25rem !important; }
         }
         @media (max-width: 767px) { .performance-list, .performance-tour-stops { grid-template-columns: 1fr; } .performance-tour { grid-column: auto; } .performance-entry > .performance-link { margin-top: 1rem; padding-top: 0; } }
         /* Root-relative container thresholds follow enlarged text, unlike viewport
@@ -1463,6 +1479,11 @@
         const mobilePreviewStorageKey = 'mobilePreviewOpen';
         const isMobilePreview = new URLSearchParams(window.location.search).has('mobilePreview');
         const isLocalDev = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+        // A preview build is for review, not measurement: on a preview host the
+        // consent prompt never appears and Google Analytics is never loaded. The
+        // live site keeps its prompt.
+        const isPreviewHost = /(^|\.)(pages\.dev|netlify\.app|onrender\.com)$/.test(window.location.hostname.toLowerCase());
+        if (isPreviewHost) document.documentElement.dataset.previewHost = 'true';
         try {
             if (localStorage.getItem(themeStorageKey) === 'dark') {
                 document.body.classList.remove('light-mode');
@@ -2014,7 +2035,7 @@
                 </div>
             </section>
 
-            <section class="max-w-3xl space-y-4" id="cookie-settings">
+            <section class="max-w-3xl space-y-4" id="cookie-settings" data-preview-hide>
                 <h3 class="text-sm font-mono uppercase tracking-widest text-amber-400 border-b border-neutral-800 pb-3">Cookie settings</h3>
                 <div class="space-y-6 text-neutral-300 leading-relaxed font-light text-base">
                     <div class="glass-panel p-6 rounded-2xl border border-neutral-800 space-y-4">
@@ -2030,7 +2051,7 @@
                 <div class="space-y-6 text-neutral-300 leading-relaxed font-light text-base">
                     <p>With your permission, this site uses Google Analytics to understand which pages are useful. It is optional and does not load unless you accept.</p>
                     <p>If you accept, Google Analytics helps Samantha understand aggregate visits, pages viewed, referral sources, device and browser categories, and approximate location. It may set cookies or use similar storage after you accept.</p>
-                    <p>If you reject, Google Analytics is not loaded. Your choice is saved in your browser&#8217;s local storage so that you are not asked again. If you later reject after accepting, analytics is turned off and its cookies are deleted. You can change your choice at any time using the Cookie preferences button above.</p>
+                    <p>If you reject, Google Analytics is not loaded. Your choice is saved in your browser&#8217;s local storage so that you are not asked again. If you later reject after accepting, analytics is turned off and its cookies are deleted. <span data-preview-hide>You can change your choice at any time using the Cookie preferences button above.</span></p>
                     <p>Google Analytics is provided by Google. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline decoration-[rgb(120,120,120)] underline-offset-2">Read Google&#8217;s privacy policy&nbsp;&#8599;</a> (opens in a new tab).</p>
                 </div>
             </section>
@@ -2045,7 +2066,7 @@
             <section class="max-w-3xl space-y-4">
                 <h3 class="text-sm font-mono uppercase tracking-widest text-amber-400 border-b border-neutral-800 pb-3">Your choices</h3>
                 <div class="space-y-6 text-neutral-300 leading-relaxed font-light text-base">
-                    <p>You can accept, reject or change analytics cookies at any time using Cookie preferences above. For questions about information connected to an enquiry, use the <a href="/contact/" class="underline decoration-[rgb(120,120,120)] underline-offset-2">contact form</a>.</p>
+                    <p><span data-preview-hide>You can accept, reject or change analytics cookies at any time using Cookie preferences above.</span> For questions about information connected to an enquiry, use the <a href="/contact/" class="underline decoration-[rgb(120,120,120)] underline-offset-2">contact form</a>.</p>
                 </div>
             </section>
         </section>
@@ -2262,6 +2283,12 @@
         }
 
         function initialiseAnalyticsConsent() {
+            if (isPreviewHost) {
+                // Nothing to ask and nothing to measure on a preview: the banner
+                // stays hidden and a saved choice cannot load the tag.
+                document.getElementById('cookieConsentBanner').classList.add('hidden');
+                return;
+            }
             const consent = getAnalyticsConsent();
             if (consent === 'accepted') {
                 loadGoogleAnalytics();
@@ -2337,6 +2364,9 @@
                 document.getElementById('recordingAvailabilityCopy').textContent = catalogueSettings.availability;
                 setWorksView(initialWorksView, false);
                 updatePlaybackIcons();
+            } else {
+                // Leaving a catalogue page must not leave its view class behind.
+                syncWorksViewClass('all');
             }
             updateNavigation();
         }
@@ -2434,6 +2464,10 @@
             updatePlaybackIcons();
         }
 
+        function syncWorksViewClass(view) {
+            document.body.classList.toggle('view-listen', view === 'listen');
+        }
+
         function setWorksView(view, updateUrl = true) {
             if (!document.getElementById('worksContainer')) return;
             const destination = view === 'all' ? '/works/' : `/${view}/`;
@@ -2443,6 +2477,7 @@
             }
             const viewChanged = activeWorksView !== view;
             activeWorksView = view;
+            syncWorksViewClass(view);
             if (viewChanged) resetWorksFilters();
             const isAllWorks = view === 'all';
             document.getElementById('worksViewDescription').textContent = isAllWorks
