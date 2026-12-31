@@ -1,6 +1,24 @@
 const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const eventCopy = value => String(value).trimEnd().replace(/(?<!\.)\.$/, '')
 const endDate = event => event.endDate || event.startDate
+const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
+const DAY_RANGE = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*[-\\u2013\\u2014]\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS})\\b`, 'gi')
+const DAY_MONTH = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS})\\b`, 'gi')
+const MONTH_DAY = new RegExp(`\\b(${MONTHS})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, 'gi')
+const ordinal = day => {
+  const number = Number(day)
+  const suffix = number % 100 >= 11 && number % 100 <= 13 ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'}[number % 10] || 'th')
+  return `${number}${suffix}`
+}
+// The CMS stores each date as written ("20 February 2027", "6-7 September 2025", "May 2027").
+// Ordinals are a display rule, so they are added here whatever wording the source uses.
+// The date itself is never changed: a month-only label stays month-only.
+export function ordinalDateLabel(label) {
+  return String(label ?? '')
+    .replace(DAY_RANGE, (_, from, to, month) => `${ordinal(from)}-${ordinal(to)} ${month}`)
+    .replace(DAY_MONTH, (_, day, month) => `${ordinal(day)} ${month}`)
+    .replace(MONTH_DAY, (_, month, day, year) => `${ordinal(day)} ${month}${year ? ` ${year}` : ''}`)
+}
 export function londonDate(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit'}).format(now)
 }
@@ -14,11 +32,11 @@ export function renderPerformances(events, today) {
   const {upcoming, past} = splitPerformances(events, today)
   if (!upcoming.length) return ''
   const renderEvent = event => `<li class="performance-entry">
-    <p class="performance-date">${escape(event.dateLabel)}${event.isWorldPremiere ? ' <span class="performance-premiere">World premiere</span>' : ''}</p>
+    <p class="performance-date">${escape(ordinalDateLabel(event.dateLabel))}${event.isWorldPremiere ? ' <span class="performance-premiere">World premiere</span>' : ''}</p>
     <h3>${escape(event.title)}</h3>
     ${event.location ? `<p class="performance-location">${escape(event.location)}</p>` : ''}
     ${event.description ? `<p>${escape(eventCopy(event.description))}</p>` : ''}
-    ${event.url ? `<a class="performance-link" href="${escape(event.url)}"><span class="performance-link-label">Event details</span><span class="performance-link-end">&nbsp;↗</span></a>` : ''}
+    ${event.url ? `<a class="performance-link" href="${escape(event.url)}" target="_blank" rel="noopener noreferrer"><span class="performance-link-label">Event details</span><span class="performance-link-end">&nbsp;↗</span></a>` : ''}
   </li>`
   const groupName = event => /^(Wintering|The Exoplanets)(?: \(World Premiere\))?$/i.exec(event.title)?.[1]
   const renderedGroups = new Set()
@@ -28,8 +46,8 @@ export function renderPerformances(events, today) {
     if (renderedGroups.has(name)) return []
     renderedGroups.add(name)
     const stops = past.filter(stop=>groupName(stop)===name).sort((a,b)=>b.startDate.localeCompare(a.startDate))
-    return [`<li class="performance-entry performance-tour"><h3>${escape(name)}</h3>
-      <ul class="performance-tour-stops">${stops.map(stop => `<li><p class="performance-date">${escape(stop.dateLabel)}${stop.isWorldPremiere ? ' <span class="performance-premiere">World premiere</span>' : ''}</p>${stop.location ? `<p class="performance-location">${escape(stop.location)}</p>` : ''}${stop.description ? `<p>${escape(eventCopy(stop.description))}</p>` : ''}${stop.url ? `<a class="performance-link" href="${escape(stop.url)}"><span class="performance-link-label">Event details</span><span class="performance-link-end">&nbsp;↗</span></a>` : ''}</li>`).join('\n')}</ul></li>`]
+    return [`<li class="performance-entry performance-tour"><h3>${escape(name)} tour</h3>
+      <ul class="performance-tour-stops">${stops.map(stop => `<li><p class="performance-date">${escape(ordinalDateLabel(stop.dateLabel))}${stop.isWorldPremiere ? ' <span class="performance-premiere">World premiere</span>' : ''}</p>${stop.location ? `<p class="performance-location">${escape(stop.location)}</p>` : ''}${stop.description ? `<p>${escape(eventCopy(stop.description))}</p>` : ''}${stop.url ? `<a class="performance-link" href="${escape(stop.url)}" target="_blank" rel="noopener noreferrer"><span class="performance-link-label">Event details</span><span class="performance-link-end">&nbsp;↗</span></a>` : ''}</li>`).join('\n')}</ul></li>`]
   })
   const recentPast = renderedPast.slice(0, 2).join('\n')
   const olderPast = renderedPast.slice(2).join('\n')

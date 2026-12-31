@@ -14,7 +14,7 @@ for(const width of [320,390,1440]) for(const theme of ['light','dark']) {
    await expect(page.locator('.recent-past-performances > li')).toHaveCount(2);
    const details=page.locator('.past-performances');
    await details.locator('summary').click();
-   await expect(details.getByRole('heading',{name:'Wintering',exact:true})).toBeVisible();
+   await expect(details.getByRole('heading',{name:'Wintering tour',exact:true})).toBeVisible();
    const splitWords=await page.locator('.performances-groups h2,.performance-entry h3').evaluateAll(es=>es.flatMap(e=>{
     const split=[],walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
     while(walker.nextNode()) {

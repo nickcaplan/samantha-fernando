@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {splitPerformances, renderPerformances, londonDate} from '../scripts/lib/performances.mjs'
+import {splitPerformances, renderPerformances, londonDate, ordinalDateLabel} from '../scripts/lib/performances.mjs'
 const events = JSON.parse(await readFile(new URL('../content/performances.json', import.meta.url)))
 test('supplied performances are ordered upcoming soonest first and past newest first', () => {
   const result = splitPerformances(events, '2026-10-27')
@@ -77,12 +77,12 @@ test('invalid description types reject the complete snapshot while absent text s
 
 test('Wintering shares one past card without dropping any supplied dates or venues', () => {
   const html = renderPerformances(events,'2026-10-27')
-  assert.equal((html.match(/<h3>Wintering<\/h3>/g)||[]).length,1)
+  assert.equal((html.match(/<h3>Wintering tour<\/h3>/g)||[]).length,1)
   for(const event of events.filter(event=>event.title.startsWith('Wintering'))) {
-    assert.ok(html.includes(event.dateLabel))
+    assert.ok(html.includes(ordinalDateLabel(event.dateLabel)))
     assert.ok(html.includes(event.description.replace(/(?<!\.)\.$/,'').replace(/&/g,'&amp;')))
   }
-  assert.match(html,/22 November 2025.*World premiere/)
+  assert.match(html,/22nd November 2025.*World premiere/)
 })
 
 test('optional locations are escaped, invalid types fall back and grouped dates run most recent first', async()=>{
@@ -91,8 +91,8 @@ test('optional locations are escaped, invalid types fall back and grouped dates 
   assert.equal((await buildPerformances(events,async()=>[{...events[0],location:42}],'2026-10-27')).usedFallback,true)
   assert.match(renderPerformances([{...events[0],location:'<Hall> & City'}],'2026-10-27'), /&lt;Hall&gt; &amp; City/)
   const html=renderPerformances(events,'2026-10-27')
-  assert.ok(html.indexOf('5 December 2025')<html.indexOf('22 November 2025'))
-  assert.ok(html.indexOf('13 March 2026')<html.indexOf('6-7 September 2025'))
+  assert.ok(html.indexOf('5th December 2025')<html.indexOf('22nd November 2025'))
+  assert.ok(html.indexOf('13th March 2026')<html.indexOf('6th-7th September 2025'))
 })
 
 
@@ -109,3 +109,56 @@ test('recent past preview keeps two newest cards outside disclosure and no redun
  const html=renderPerformances(events,'2026-10-27');const recent=html.split('class="performance-list recent-past-performances">')[1].split('</ul>')[0];assert.match(recent,/Balconies/);assert.match(recent,/Kinesphere/);assert.doesNotMatch(recent,/Wintering|Exoplanets/);assert.match(html,/Show more/);assert.match(html,/Show less/);
  for(const count of[0,1,2]){const list=[events.find(e=>e.startDate.startsWith('2027')), ...splitPerformances(events,'2026-10-27').past.slice(0,count)];assert.doesNotMatch(renderPerformances(list,'2026-10-27'),/<details|Show more/)}
 });
+
+test('date ordinals are added when the page renders, whatever wording the source uses', () => {
+  const cases = [
+    ['20 February 2027', '20th February 2027'],
+    ['23 February 2027', '23rd February 2027'],
+    ['22 February 2027', '22nd February 2027'],
+    ['21 February 2027', '21st February 2027'],
+    ['11 February 2027', '11th February 2027'],
+    ['12 February 2027', '12th February 2027'],
+    ['13 February 2027', '13th February 2027'],
+    ['1 May 2027', '1st May 2027'],
+    ['6-7 September 2025', '6th-7th September 2025'],
+    ['6th-7th September 2025', '6th-7th September 2025'],
+    ['6 - 7 September 2025', '6th-7th September 2025'],
+    ['6\u20137 September 2025', '6th-7th September 2025'],
+    ['February 20, 2027', '20th February 2027'],
+    ['30 May - 2 June 2027', '30th May - 2nd June 2027'],
+    ['May 2027', 'May 2027'],
+    ['May/June 2027', 'May/June 2027'],
+  ]
+  for (const [label, expected] of cases) assert.equal(ordinalDateLabel(label), expected, label)
+})
+test('the built homepage adds ordinals to CMS wording and never changes the dates themselves', async () => {
+  const {renderPages} = await import('../scripts/lib/pages.mjs')
+  const {buildPerformances} = await import('../scripts/lib/performances.mjs')
+  const source = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  // The wording Sam types into Sanity: no ordinals, and a month-only announcement kept month-only.
+  const asEnteredInTheCms = events.map(event => ({...event, dateLabel: event.dateLabel.replace(/(?:st|nd|rd|th)\b/g, '')}))
+  const {html: performances, usedFallback} = await buildPerformances(events, async () => asEnteredInTheCms, '2026-10-27')
+  assert.equal(usedFallback, false)
+  const page = renderPages(source.replace(/<!-- performances:start -->[\s\S]*?<!-- performances:end -->/, () => performances)).get('index.html')
+  assert.match(page, /20th February 2027/)
+  assert.match(page, /6th-7th September 2025/)
+  assert.match(page, /May 2027/)
+  const plainDates = [...page.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\b/g)]
+    .filter(match => !/^\d{1,2}(?:st|nd|rd|th)$/.test(match[0].split(/\s+/)[0]))
+  assert.deepEqual(plainDates.map(match => match[0]), [])
+  for (const event of events) assert.ok(page.includes(ordinalDateLabel(event.dateLabel)), event.id)
+  assert.doesNotMatch(page, /datetime=/)
+})
+
+test('event links open in a new tab for single events and tour stops alike', () => {
+  const html = renderPerformances([
+    {title:'Formations', dateLabel:'20 February 2027', startDate:'2027-02-20', url:'https://example.com/single'},
+    {title:'Wintering', dateLabel:'5 December 2025', startDate:'2025-12-05', url:'https://example.com/tour'},
+  ], '2026-10-27')
+  const links = [...html.matchAll(/<a class="performance-link"[^>]*>/g)].map(match => match[0])
+  assert.equal(links.length, 2)
+  for (const link of links) {
+    assert.match(link, /target="_blank"/)
+    assert.match(link, /rel="noopener noreferrer"/)
+  }
+})
