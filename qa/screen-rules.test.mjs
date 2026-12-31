@@ -261,7 +261,107 @@ const BLOCKED_OPENER = `<!doctype html>
 </html>
 `;
 
-const pages = { '/blocked-opener': BLOCKED_OPENER, '/test-wording': TEST_WORDING, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
+
+// A shift that lands late: the click only schedules it, so a fixed sample after
+// the click would read the old position and pass a page that does move.
+const DELAYED_SHIFT = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: delayed shift</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  #extra { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <p id="first">21 to 27 December</p>
+  <p>The rest of the list.</p>
+</main>
+<script>
+  document.getElementById('filter').addEventListener('click', (event) => {
+    const button = event.currentTarget;
+    button.setAttribute('aria-expanded', 'true');
+    setTimeout(() => {
+      const extra = document.createElement('p');
+      extra.id = 'extra';
+      extra.textContent = 'Filter options';
+      extra.style.display = 'block';
+      extra.style.height = '120px';
+      document.querySelector('main').insertBefore(extra, document.getElementById('first'));
+    }, 400);
+  });
+</script>
+</body>
+</html>
+`;
+
+// A native disclosure: no aria-expanded, so it is only reachable as a summary.
+const NATIVE_DETAILS = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: native details</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <details>
+    <summary>More about this event</summary>
+    <p>The details that only appear once the row is open.</p>
+  </details>
+</main>
+</body>
+</html>
+`;
+
+// A menu that ignores Escape: it stays open, so the page is measured through it.
+const STUCK_MENU = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: stuck menu</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  #menu { position: absolute; background: #fff; border: 1px solid #999; padding: .5rem; }
+  #menu[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-haspopup="menu" aria-expanded="false" id="open">Actions</button>
+  <div id="menu" role="menu" hidden><button type="button">Edit</button></div>
+</main>
+<script>
+  const menu = document.getElementById('menu');
+  document.getElementById('open').addEventListener('click', (event) => {
+    menu.hidden = false;
+    event.currentTarget.setAttribute('aria-expanded', 'true');
+  });
+</script>
+</body>
+</html>
+`;
+
+// A link to the site's own canonical origin, which --same-site declares internal.
+const SAME_SITE_LINK = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: same site link</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <p><a href="https://example.org/events/">All events</a></p>
+</main>
+</body>
+</html>
+`;
+
+const pages = { '/blocked-opener': BLOCKED_OPENER, '/delayed-shift': DELAYED_SHIFT, '/native-details': NATIVE_DETAILS, '/stuck-menu': STUCK_MENU, '/same-site-link': SAME_SITE_LINK, '/test-wording': TEST_WORDING, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
 let server;
 let base;
 
@@ -360,4 +460,33 @@ test('a control that cannot be clicked is a finding in the focus check too', asy
   assert.match(findings[0].message, /could not click "All events"/);
   assert.equal(findings[0].check, 'focus-pointer');
   assert.equal(findings[0].severity, 'error');
+});
+
+test('a shift that lands after the click is still a shift', async () => {
+  const { findings } = await audit({ ...options('/delayed-shift'), checks: ['filter-shift'] });
+  const moved = findings.filter((f) => f.check === 'filter-shift');
+  assert.equal(moved.length, 1, `expected one filter-shift finding, got ${JSON.stringify(moved)}`);
+  assert.match(moved[0].message, /moved the content/);
+});
+
+test('a native details/summary is opened and captured like any other opener', async () => {
+  const { findings, captures } = await audit({ ...options('/native-details'), checks: ['interactive-state'] });
+  const captured = captures.filter((c) => /More about this event/.test(c.opener || ''));
+  assert.equal(captured.length, 1, `expected the summary to be captured, got ${JSON.stringify(captures)}`);
+  const unreviewed = findings.filter((f) => /produced nothing visible/.test(f.message));
+  assert.deepEqual(unreviewed.map((f) => f.message), []);
+});
+
+test('a menu that Escape does not close is reported', async () => {
+  const { findings } = await audit({ ...options('/stuck-menu'), checks: ['interactive-state'] });
+  const stuck = findings.filter((f) => /did not close with Escape/.test(f.message));
+  assert.equal(stuck.length, 1, `expected one Escape finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(stuck[0].message, /role=menu/);
+});
+
+test('--same-site keeps a link to the canonical origin out of the external check', async () => {
+  const external = await audit({ ...options('/same-site-link'), checks: ['external-new-tab'] });
+  assert.equal(external.findings.filter((f) => f.check === 'external-new-tab').length, 1, 'the link should be external without --same-site');
+  const internal = await audit({ ...options('/same-site-link'), checks: ['external-new-tab'], sameSite: ['https://example.org'] });
+  assert.deepEqual(internal.findings.filter((f) => f.check === 'external-new-tab').map((f) => f.message), [], 'a declared same site should not be external');
 });
