@@ -409,9 +409,14 @@ function findingsFor(page, name) {
       if (page.allow.some((a) => normalise(b.text).includes(normalise(a)))) continue;
       add(`copy says "${b.text.slice(0, 60)}"`, { elements: [b.path] });
     }
+    // "test" used as an ordinary verb - "we test them and refurbish them" - is
+    // prose, not placeholder wording. A bare "test", or a label like "test mode",
+    // "test data" or "test page", is still a finding.
+    const testAsVerb = /\b(?:to\s+)?test\s+(?:them|it|these|those|your|the|each|all|our|any)\b/i;
     for (const b of contentBlocks) {
       if (!/\btest\b/i.test(b.text)) continue;
       if (/test account|latest|contest/i.test(b.text)) continue;
+      if (testAsVerb.test(b.text)) continue;
       if (page.allow.some((a) => normalise(b.text).includes(normalise(a)))) continue;
       add(`copy says "${b.text.slice(0, 60)}"`, { elements: [b.path] });
     }
@@ -473,7 +478,11 @@ async function interactionFindings(page, name, browserPage) {
       if (pointer && pointer.outline !== 'none' && pointer.width !== '0px') {
         add(`focus ring visible after a pointer click on "${target.label.slice(0, 40)}"`, { elements: [target.path] });
       }
-    } catch { /* a control that cannot be clicked is not a focus finding */ }
+    } catch (error) {
+      // The control could not be clicked, so its pointer focus state was never
+      // measured: report that rather than passing the rule unmeasured.
+      add(`could not click "${target.label.slice(0, 40)}" to check its pointer focus state: ${String(error?.message ?? error).split('\n')[0].trim()}`, { elements: [target.path] });
+    }
     finally {
       await browserPage.evaluate(() => {
         document.removeEventListener('click', window.__screenRulesBlock, true);
@@ -541,7 +550,14 @@ async function interactionFindings(page, name, browserPage) {
           if (r.width > 0 && r.height > 0) window.__screenRulesVisible.add(el);
         });
       });
-      try { await browserPage.click(opener.sel, { timeout: 2000 }); } catch { continue; }
+      try {
+        await browserPage.click(opener.sel, { timeout: 2000 });
+      } catch (error) {
+        // A control that will not click leaves its open state unreviewed, so the
+        // rule cannot pass on it: report the failed click instead of skipping it.
+        add(`could not click "${opener.label}" to open it: ${String(error?.message ?? error).split('\n')[0].trim()}`, { elements: [opener.sel] });
+        continue;
+      }
       await browserPage.waitForTimeout(250);
       const state = await browserPage.evaluate((sel) => {
         const trigger = document.querySelector(sel);
