@@ -6,7 +6,7 @@ test('homepage performances are accessible, linked and responsive @mobile', asyn
   await expect(page.locator('#performances .performance-list').first().locator('li')).toHaveCount(3);
   await expect(page.getByRole('link', {name:'Event details'})).toHaveCount(4);
   await expect(page.locator('.recent-past-performances > li')).toHaveCount(2);
-  await expect(page.locator('.past-performances').getByRole('heading',{name:'Wintering',exact:true})).toBeHidden();
+  await expect(page.locator('.past-performances').getByRole('heading',{name:'Wintering tour',exact:true})).toBeHidden();
   await page.locator('.past-performances summary').click();
   await expect(page.getByRole('heading',{name:'Balconies',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Kinesphere',exact:true})).toBeVisible();
@@ -66,11 +66,11 @@ test('performance cards align and Wintering keeps every date and venue', async (
   expect(new Set(boxes.map(box=>Math.round(box.top))).size).toBe(1);
   expect(new Set(boxes.map(box=>Math.round(box.height))).size).toBe(1);
   await page.locator('.past-performances summary').click();
-  await expect(page.locator('.performance-tour h3').filter({hasText:'Wintering'})).toHaveText('Wintering');
-  await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})}).locator('.performance-tour-stops > li')).toHaveCount(6);
-  for (const venue of ['Bristol Beacon','Sir Jack Lyons','Tung Auditorium','Howard Assembly Room','Stoller Hall','Wigmore Hall']) await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})})).toContainText(venue);
-  await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})})).toContainText('22nd November 2025 World premiere');
-  const dates=await page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})}).locator('.performance-date').allTextContents();
+  await expect(page.locator('.performance-tour h3').filter({hasText:'Wintering'})).toHaveText('Wintering tour');
+  await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering tour',exact:true})}).locator('.performance-tour-stops > li')).toHaveCount(6);
+  for (const venue of ['Bristol Beacon','Sir Jack Lyons','Tung Auditorium','Howard Assembly Room','Stoller Hall','Wigmore Hall']) await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering tour',exact:true})})).toContainText(venue);
+  await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering tour',exact:true})})).toContainText('22nd November 2025 World premiere');
+  const dates=await page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering tour',exact:true})}).locator('.performance-date').allTextContents();
   expect(dates).toEqual(['5th December 2025','3rd December 2025','29th November 2025','28th November 2025','27th November 2025','22nd November 2025 World premiere']);
 });
 
@@ -86,7 +86,7 @@ test('location is styled metadata and blank locations do not add placeholders', 
 test('Exoplanets keeps both stops and premiere badges apply only to premieres', async ({page}) => {
   await page.goto('/');
   await page.locator('.past-performances summary').click();
-  const group=page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'The Exoplanets',exact:true})});
+  const group=page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'The Exoplanets tour',exact:true})});
   await expect(group.locator('.performance-tour-stops > li')).toHaveCount(2);
   expect(await group.locator('.performance-date').allTextContents()).toEqual(['13th March 2026','6th-7th September 2025 World premiere']);
   await expect(group).toContainText('6th-7th September 2025');
