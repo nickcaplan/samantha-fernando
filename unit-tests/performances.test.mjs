@@ -77,12 +77,12 @@ test('invalid description types reject the complete snapshot while absent text s
 
 test('Wintering shares one past card without dropping any supplied dates or venues', () => {
   const html = renderPerformances(events,'2026-10-27')
-  assert.equal((html.match(/<h3>Wintering<\/h3>/g)||[]).length,1)
+  assert.equal((html.match(/<h3>Wintering tour<\/h3>/g)||[]).length,1)
   for(const event of events.filter(event=>event.title.startsWith('Wintering'))) {
     assert.ok(html.includes(event.dateLabel))
     assert.ok(html.includes(event.description.replace(/(?<!\.)\.$/,'').replace(/&/g,'&amp;')))
   }
-  assert.match(html,/22 November 2025.*World premiere/)
+  assert.match(html,/22nd November 2025.*World premiere/)
 })
 
 test('optional locations are escaped, invalid types fall back and grouped dates run most recent first', async()=>{
@@ -91,8 +91,8 @@ test('optional locations are escaped, invalid types fall back and grouped dates 
   assert.equal((await buildPerformances(events,async()=>[{...events[0],location:42}],'2026-10-27')).usedFallback,true)
   assert.match(renderPerformances([{...events[0],location:'<Hall> & City'}],'2026-10-27'), /&lt;Hall&gt; &amp; City/)
   const html=renderPerformances(events,'2026-10-27')
-  assert.ok(html.indexOf('5 December 2025')<html.indexOf('22 November 2025'))
-  assert.ok(html.indexOf('13 March 2026')<html.indexOf('6-7 September 2025'))
+  assert.ok(html.indexOf('5th December 2025')<html.indexOf('22nd November 2025'))
+  assert.ok(html.indexOf('13th March 2026')<html.indexOf('6th-7th September 2025'))
 })
 
 
