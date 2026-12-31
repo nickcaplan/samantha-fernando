@@ -5,6 +5,12 @@ test('homepage performances are accessible, linked and responsive @mobile', asyn
   await expect(page.locator('#performances-title')).toHaveText('Upcoming performances');
   await expect(page.locator('#performances .performance-list').first().locator('li')).toHaveCount(3);
   await expect(page.getByRole('link', {name:'Event details'})).toHaveCount(4);
+  // Every event link, single event and tour stop alike, opens away from the page without opener access.
+  for (const link of await page.getByRole('link', {name:'Event details'}).all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  }
+  await expect(page.locator('.recent-past-performances .performance-date').first()).toHaveText('24th October 2026');
   await expect(page.locator('.recent-past-performances > li')).toHaveCount(2);
   await expect(page.locator('.past-performances').getByRole('heading',{name:'Wintering tour',exact:true})).toBeHidden();
   await page.locator('.past-performances summary').click();
