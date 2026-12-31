@@ -118,7 +118,7 @@ In 2021, Samantha saw the opening of Current, Rising, a world-first hyper-realit
 - 6-7 September 2025 - The Exoplanets (World premiere). Norwich Theatre Royal, Norwich. City of London Sinfonia, conducted by Naomi Woo.
 - 2 February 2025 - Fault Line. Turner Sims, Southampton. Tim Gill, London Sinfonietta.
 
-The homepage section is present only while upcoming performances exist. Past performances are collapsed by default. Published Sanity Performance documents are the editing source; `content/performances.json` is the committed fallback. May 2027 uses 1-31 May sorting bounds, not confirmed performance dates. Displayed past-work groups run most recent stop first; each stop remains an individual editable record. Location and per-performance World premiere metadata are optional.
+The homepage section is present only while upcoming performances exist. Past performances are collapsed by default. Published Sanity Performance documents are the editing source; `content/performances.json` is the committed fallback. May 2027 uses 1-31 May sorting bounds, not confirmed performance dates. Displayed past-work groups run most recent stop first; each stop remains an individual editable record. Location and per-performance World premiere metadata are optional. Date labels are stored as written (20 February 2027, 6-7 September 2025, or a month-only May 2027) and the build adds the ordinal when it renders them (20th February 2027, 6th-7th September 2025); a month-only label is left month-only, and the dates themselves are never changed.
 
 ## Featured Operas & Major Projects
 

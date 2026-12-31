@@ -5,7 +5,7 @@ export const performance = defineType({
   name: 'performance', title: 'Performance', type: 'document',
   fields: [
     defineField({name:'title', type:'string', validation: rule => rule.required().custom(noEmDash)}),
-    defineField({name:'dateLabel', title:'Date as shown on the website', type:'string', description:'For example 23 February 2027 or May/June 2027. Do not invent a day for a month-only announcement.', validation:rule=>rule.required().custom(noEmDash)}),
+    defineField({name:'dateLabel', title:'Date as shown on the website', type:'string', description:'For example 23 February 2027 or May/June 2027. The website adds the ordinal when it shows the date, so write the date plainly here. Do not invent a day for a month-only announcement.', validation:rule=>rule.required().custom(noEmDash)}),
     defineField({name:'startDate', title:'First date for sorting', type:'date', description:'For a month-only announcement, use the first day of its first month. Only the date label is displayed.', validation:rule=>rule.required()}),
     defineField({name:'endDate', title:'Last date (optional)', type:'date', description:'For a month-only announcement, use the last day of its final month. The event stays upcoming through this date.', validation:rule=>rule.custom((value, context)=>!value || !context.document?.startDate || value >= String(context.document.startDate) || 'Last date must not be before first date.')}),
     defineField({name:'isWorldPremiere', title:'World premiere', type:'boolean', description:'Labels this performance only, not every date for the work.', initialValue:false}),
