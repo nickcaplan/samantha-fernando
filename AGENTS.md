@@ -179,6 +179,10 @@ Four further standing prompts keep the site healthy between merges. Suggested ca
 - Dependency and security: public repo; confirm no Sanity tokens or Formspree details beyond the public endpoint appear in committed files, and check the publish webhook secret handling in docs/sanity.md stays accurate.
 - Page speed: the catalogue pages load many embeds; verify players are deferred and measure the heaviest catalogue page, not only the homepage.
 
+## Sign-ins (every agent, every site)
+
+No sign-in to Nick's accounts, no app or extension authorisation, and no access change without his own yes, in a message from him, for that account and occasion. Cite it before signing in: channel, date and time, and his words. No citation, no sign-in: stop at the login screen, leave the session alone, and ask through the main agent with the site, the account, what it would do there and why. A yes for a task never covers the login it triggers; each Authorise / Allow / Continue with screen and each app permission is its own ask. Standing exceptions, with sources: read-only Colourstrings admin sign-ins (18 Dec 2026); github.com as nickcaplan with the saved login and his tokens, not app authorisations (27 Oct 2026, 11 Dec 2026); Cloudflare sign-in (15 Dec 2026, restated 24 Dec 2026); Formspree (7 Nov 2026). The UK-connection check applies on top, except GitHub and Cloudflare as recorded. Report every sign-in with the cited yes; a sign-in with no citation is a miss and is said at the time.
+
 ## Merging: QA and code review verdicts
 
 A pull request merges only when the current commit carries a QA pass and an independent code review pass. Each is a pull request comment whose first two lines are exactly (no quoting, list marker or indentation):
@@ -190,5 +194,7 @@ Use a verdict line of CODE REVIEW PASS for the review. Write HOLD instead of PAS
 
 
 The gate catches a skipped, stale or missing verdict. It cannot prove who wrote one: verdicts post through the repository owner's account, and a commit date can be backdated.
+
+Whoever wrote the change never posts its verdicts. The person or agent that made any commit on a pull request does not post its QA PASS or CODE REVIEW PASS; both come from reviewers that did not write the change. A verdict posts through the repository owner's account, so a PASS comment on its own does not show who wrote it: whoever merges confirms with the review and QA agents that they posted the verdicts for this exact head.
 
 The workflow .github/workflows/verdict-gate.yml reports this as the QA + code review status, which branch protection requires. Never merge past it, and never weaken it without Nick's explicit instruction.
