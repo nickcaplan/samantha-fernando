@@ -69,9 +69,9 @@ test('performance cards align and Wintering keeps every date and venue', async (
   await expect(page.locator('.performance-tour h3').filter({hasText:'Wintering'})).toHaveText('Wintering');
   await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})}).locator('.performance-tour-stops > li')).toHaveCount(6);
   for (const venue of ['Bristol Beacon','Sir Jack Lyons','Tung Auditorium','Howard Assembly Room','Stoller Hall','Wigmore Hall']) await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})})).toContainText(venue);
-  await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})})).toContainText('22 November 2025 World premiere');
+  await expect(page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})})).toContainText('22nd November 2025 World premiere');
   const dates=await page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'Wintering',exact:true})}).locator('.performance-date').allTextContents();
-  expect(dates).toEqual(['5 December 2025','3 December 2025','29 November 2025','28 November 2025','27 November 2025','22 November 2025 World premiere']);
+  expect(dates).toEqual(['5th December 2025','3rd December 2025','29th November 2025','28th November 2025','27th November 2025','22nd November 2025 World premiere']);
 });
 
 test('location is styled metadata and blank locations do not add placeholders', async ({page}) => {
@@ -88,9 +88,9 @@ test('Exoplanets keeps both stops and premiere badges apply only to premieres', 
   await page.locator('.past-performances summary').click();
   const group=page.locator('.performance-tour').filter({has:page.getByRole('heading',{name:'The Exoplanets',exact:true})});
   await expect(group.locator('.performance-tour-stops > li')).toHaveCount(2);
-  expect(await group.locator('.performance-date').allTextContents()).toEqual(['13 March 2026','6-7 September 2025 World premiere']);
-  await expect(group).toContainText('6-7 September 2025');
-  await expect(group).toContainText('13 March 2026');
+  expect(await group.locator('.performance-date').allTextContents()).toEqual(['13th March 2026','6th-7th September 2025 World premiere']);
+  await expect(group).toContainText('6th-7th September 2025');
+  await expect(group).toContainText('13th March 2026');
   await expect(group).toContainText('Naomi Woo');
   await expect(group).toContainText('Micah Gleason');
   await expect(page.locator('.performance-premiere')).toHaveCount(2);
