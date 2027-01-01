@@ -102,3 +102,35 @@ jobs:
           name: test-results-${{ matrix.project }}
           path: test-results/
           retention-days: 7
+
+  design-rules:
+    name: Design rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build stylesheet and content
+        run: |
+          npm run build:css
+          npm run build:test
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # The shared design rules (qa/design-rules.md) on the built site, with the
+      # checks' own tests first so a broken copy fails loudly.
+      - name: Design rules on the built site
+        run: |
+          node --test qa/screen-rules.test.mjs
+          node qa/screen-rules-site.mjs --root _site --same-site https://www.samanthafernando.com --width 320 --width 390 --width 1440 --fail-on error
